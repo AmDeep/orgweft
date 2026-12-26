@@ -8,6 +8,7 @@
 - Reconcile access-label intersection/subset semantics as documented alternative-tag
   (OR) semantics.
 - Add repository audit and governance security documentation.
+- Add OW-001–OW-043 repository issue/status map.
 
 ## 0.1.0a2
 
