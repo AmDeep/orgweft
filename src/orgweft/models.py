@@ -181,14 +181,23 @@ class AssertionRecord(OrgWeftModel):
 
 
 class AccessContext(OrgWeftModel):
-    """Caller identity supplied by a trusted application boundary."""
+    """Caller scope supplied by a trusted application boundary.
+
+    Labels use alternative-tag (OR) semantics. A tenant match and at least one
+    matching record label are required; records with no labels fail closed.
+    """
 
     tenant_id: str
     principal_id: str | None = None
     allowed_labels: set[str] = Field(default_factory=lambda: {"public"})
 
     def can_access(self, tenant_id: str, labels: set[str] | list[str]) -> bool:
-        return self.tenant_id == tenant_id and bool(self.allowed_labels.intersection(set(labels)))
+        record_labels = set(labels)
+        return (
+            self.tenant_id == tenant_id
+            and bool(record_labels)
+            and bool(self.allowed_labels.intersection(record_labels))
+        )
 
 
 class ContextItem(OrgWeftModel):
