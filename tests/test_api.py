@@ -1,7 +1,10 @@
 def test_api_factory_health(tmp_path):
     pytest = __import__("pytest")
     pytest.importorskip("fastapi")
-    pytest.importorskip("httpx")
+    try:
+        import httpx2  # noqa: F401
+    except ImportError:
+        pytest.importorskip("httpx")
     from fastapi.testclient import TestClient
     from orgweft.api import create_app
 

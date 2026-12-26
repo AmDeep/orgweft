@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Preserve RDF term identity across query joins and add datatype/language literal selectors.
+- Return typed triples and bindings while retaining the existing string result fields.
+- Install the HTTP test client in the development extra so API smoke tests run in CI.
+
 ## 0.1.0a3
 
 - Add explicit unsupported reasoner/profiles contract and typed backend-independent semantic IR.

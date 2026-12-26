@@ -1,0 +1,37 @@
+schema_version: 1
+sources:
+  rdf11-concepts:
+    title: RDF 1.1 Concepts and Abstract Syntax
+    url: https://www.w3.org/TR/rdf11-concepts/
+    authority: W3C Recommendation
+    claims:
+      - id: rdf-term-equality
+        claim: Literal identity includes lexical form, datatype IRI, and language tag.
+        implementation:
+          - src/orgweft/query.py::_term_key
+          - src/orgweft/query.py::_same_term
+        tests:
+          - tests/test_query_insights.py::test_repeated_variable_requires_same_rdf_term_not_same_string
+          - tests/test_query_insights.py::test_query_matches_exact_datatype_and_language_literal_terms
+      - id: language-tag-normalization
+        claim: RDF 1.1 permits language-tag lexical forms to be normalized to lowercase.
+        implementation:
+          - src/orgweft/models.py::TriplePattern.normalized_object_language
+          - src/orgweft/query.py::_term_key
+        tests:
+          - tests/test_query_insights.py::test_query_matches_exact_datatype_and_language_literal_terms
+  sparql11-query:
+    title: SPARQL 1.1 Query Language
+    url: https://www.w3.org/TR/sparql11-query/
+    authority: W3C Recommendation
+    claims:
+      - id: graph-pattern-term-matching
+        claim: Graph-pattern joins compare RDF terms rather than stringified values.
+        implementation:
+          - src/orgweft/query.py::QueryCompiler.execute
+        tests:
+          - tests/test_query_insights.py::test_query_joins_preserve_iri_vs_literal_identity
+          - tests/test_query_insights.py::test_repeated_variable_requires_same_rdf_term_not_same_string
+limitations:
+  - The compiler still lacks projection, full domain/range checking, inference, and cost estimation.
+  - RDFLib parsers may normalize input literals before this query layer receives them.
