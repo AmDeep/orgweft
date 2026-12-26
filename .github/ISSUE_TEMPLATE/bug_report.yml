@@ -1,0 +1,24 @@
+name: Bug report
+description: Report reproducible incorrect behavior in OrgWeft.
+labels: ["type:bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Include a minimal reproducible example.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Python version, OrgWeft version, OS, backend and optional extras.
+    validations:
+      required: true

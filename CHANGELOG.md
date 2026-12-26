@@ -1,0 +1,19 @@
+# Changelog
+
+All notable changes to this project are documented here.
+
+## [0.1.0] - 2026-12-26
+
+### Added
+- Initial package-ready OrgWeft foundation.
+- RDF/OWL ontology authoring and serialization primitives.
+- Optional SHACL validation integration.
+- SQLite persistence for sources, events, entities, assertions and evidence.
+- Tenant- and label-aware context retrieval.
+- Semantic capsule generation and typed graph query plans.
+- Evidence-linked conflict and repeated-assertion insight detection.
+- CLI, optional FastAPI service, tests and GitHub Actions workflows.
+
+### Scope note
+This is an alpha foundation. It does not yet include production connectors, a complete OWL 2 DL reasoner,
+a general natural-language-to-query model, or a production identity and authorization service.

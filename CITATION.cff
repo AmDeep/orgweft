@@ -1,0 +1,8 @@
+cff-version: 1.2.0
+message: "If you use OrgWeft in research, software, or evaluation, please cite the repository and the release you used."
+title: "OrgWeft: Ontology-first Context and Knowledge Infrastructure"
+type: software
+repository-code: "https://github.com/AmDeep/orgweft"
+license: MIT
+version: 0.1.0
+date-released: 2026-12-26
