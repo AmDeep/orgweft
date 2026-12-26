@@ -5,6 +5,9 @@
 - Add deterministic tenant and access-label scope policy helpers.
 - Add provider-independent lexical scoring and ranking helpers.
 - Add focused governance and retrieval tests.
+- Reconcile access-label intersection/subset semantics as documented alternative-tag
+  (OR) semantics.
+- Add repository audit and governance security documentation.
 
 ## 0.1.0a2
 
