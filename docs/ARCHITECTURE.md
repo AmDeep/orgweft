@@ -9,7 +9,7 @@ OrgWeft separates formal semantic definitions, source observations, derived asse
 1. **Ontology manager** — creates RDF/OWL terms, relationships and individuals. Serializes to standard RDF formats and optionally validates SHACL shapes.
 2. **Ingestion pipeline** — captures source text as immutable-ish source/event records with content hashes and idempotency keys.
 3. **Knowledge store** — SQLite reference implementation for sources, events, entities, assertions and evidence. Storage interfaces are designed for future adapters.
-4. **Context compiler** — ranks accessible event and assertion records against a query, applies a token budget and assembles a provenance-bearing context bundle.
+4. **Context compiler** — uses the SQLite FTS5 candidate indexes, then ranks accessible event and assertion records against a query, applies a token budget and assembles a provenance-bearing context bundle. A complete tenant scan preserves correctness on SQLite builds without FTS5.
 5. **Semantic capsule builder** — selects ontology terms relevant to a question and packages definitions, domains, ranges and rules for an LLM/agent.
 6. **Typed query compiler** — validates a constrained triple-pattern plan against known ontology predicates and executes against an RDFLib graph. It intentionally does not accept arbitrary query strings.
 7. **Insight engine** — detects repeated assertions supported by multiple sources and potentially conflicting assertions with overlapping validity periods.
@@ -37,7 +37,7 @@ This enables basic bitemporal queries. The current implementation supports filte
 
 ## Retrieval safety
 
-Every source, event, entity, assertion and evidence item is tenant-scoped. The context compiler requires an `AccessContext`; it filters records by tenant and intersection between the caller's allowed labels and the record's labels before constructing returned context. For derived assertions, callers must assign labels no broader than those of their evidence. The starter checks this inheritance constraint when evidence is linked. Source policy changes are explicit through `update_source_policy()`; ordinary source re-ingestion cannot silently broaden or alter the existing source policy.
+Every source, event, entity, assertion and evidence item is tenant-scoped. Search candidate SQL is tenant-filtered, and the context compiler requires an `AccessContext`; it filters records by tenant and intersection between the caller's allowed labels and the record's labels before constructing returned context. For derived assertions, callers must assign labels no broader than those of their evidence. The starter checks this inheritance constraint when evidence is linked. Source policy changes are explicit through `update_source_policy()`; ordinary source re-ingestion cannot silently broaden or alter the existing source policy.
 
 This is not a complete enterprise authorization model. A production deployment must derive `AccessContext` from authenticated identity and an authoritative policy service, never from untrusted request headers.
 
