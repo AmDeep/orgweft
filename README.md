@@ -176,6 +176,10 @@ The API exposes `/health`, `/events`, `/context` and `/stats`. Tenant and access
 
 See [ARCHITECTURE.md](docs/ARCHITECTURE.md), [GITHUB_SETUP.md](docs/GITHUB_SETUP.md), [RELEASING.md](docs/RELEASING.md), [SECURITY.md](SECURITY.md), [ROADMAP.md](ROADMAP.md), the [detailed engineering design memo](ORGWEFT_GITHUB_ROADMAP.md), and the [research references](docs/research/REFERENCES.md).
 
+The current standards support boundary is documented in
+[ONTOLOGY_CAPABILITY_MATRIX.md](docs/ONTOLOGY_CAPABILITY_MATRIX.md). It is intentionally more
+conservative than the full standards roadmap.
+
 ## Development
 
 ```bash
