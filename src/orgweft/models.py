@@ -27,6 +27,48 @@ class AssertionStatus(str, Enum):
     REJECTED = "rejected"
 
 
+class ProposalStatus(str, Enum):
+    PROPOSED = "proposed"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+    SUPERSEDED = "superseded"
+
+
+class ExtractionProposal(OrgWeftModel):
+    """A non-authoritative extraction awaiting deterministic review."""
+
+    proposal_id: str = Field(default_factory=lambda: str(uuid4()))
+    tenant_id: str = "default"
+    source_id: str
+    source_revision: str
+    proposal_type: str = Field(min_length=1)
+    payload: dict[str, Any] = Field(default_factory=dict)
+    evidence_start: int | None = Field(default=None, ge=0)
+    evidence_end: int | None = Field(default=None, ge=0)
+    evidence_quote: str | None = None
+    extraction_method: str
+    extraction_version: str | None = None
+    model_identifier: str | None = None
+    prompt_identifier: str | None = None
+    confidence: float | None = Field(default=None, ge=0.0, le=1.0)
+    access_labels: set[str] = Field(default_factory=lambda: {"public"})
+    status: ProposalStatus = ProposalStatus.PROPOSED
+    reviewer_id: str | None = None
+    review_note: str | None = None
+    created_at: datetime = Field(default_factory=utc_now)
+    reviewed_at: datetime | None = None
+
+    @field_validator("evidence_end")
+    @classmethod
+    def evidence_end_after_start(cls, value: int | None, info: Any) -> int | None:
+        start = info.data.get("evidence_start")
+        if (value is None) != (start is None):
+            raise ValueError("evidence_start and evidence_end must be supplied together")
+        if value is not None and start is not None and value < start:
+            raise ValueError("evidence_end must not be earlier than evidence_start")
+        return value
+
+
 class SourceDocument(OrgWeftModel):
     """Normalized payload emitted by a connector before persistence."""
 
