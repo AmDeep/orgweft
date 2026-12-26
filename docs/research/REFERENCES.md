@@ -18,6 +18,11 @@ This list is a starting bibliography, not an endorsement of every implementation
 - LLMs4OL 2026 challenge. https://llms4ol.inf.unibz.it/
 - Ontology Alignment Evaluation Initiative (OAEI). https://oaei.ontologymatching.org/
 
+## RDF query semantics
+
+- W3C, RDF 1.1 Concepts and Abstract Syntax. https://www.w3.org/TR/rdf11-concepts/
+- W3C, SPARQL 1.1 Query Language. https://www.w3.org/TR/sparql11-query/
+
 ## Graph retrieval and knowledge graphs
 
 - Microsoft GraphRAG. https://github.com/microsoft/graphrag
