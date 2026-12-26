@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0a2
+
+- Align runtime and API version metadata with package metadata.
+- Link package index project pages from the README.
+
 All notable changes to this project are documented here.
 
 ## [0.1.0] - 2026-12-26
