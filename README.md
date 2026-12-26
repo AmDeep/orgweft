@@ -18,12 +18,17 @@ OrgWeft is an open-source Python foundation for building organization-aware sema
 - **Typed query plans:** validate and execute constrained triple-pattern queries against an RDF graph. No arbitrary model-generated SPARQL is executed.
 - **Insights:** identify repeated independently evidenced assertions and potentially conflicting current assertions. These are flagged as signals, not causal conclusions.
 - **Interfaces:** Python API, command-line interface and optional FastAPI endpoints.
+- **Governance helpers:** deterministic tenant and access-label scope policy checks.
+- **Lexical retrieval helpers:** provider-independent query-to-text scoring and ranking.
 
 ## Install
 
 ```bash
 python -m pip install orgweft
 ```
+
+- [PyPI project](https://pypi.org/project/orgweft/)
+- [TestPyPI project](https://test.pypi.org/project/orgweft/)
 
 For development:
 

@@ -1,6 +1,9 @@
 """OrgWeft: ontology-first context and knowledge infrastructure."""
 
+from importlib.metadata import PackageNotFoundError, version
+
 from orgweft.context import ContextCompiler
+from orgweft.governance import ScopePolicy
 from orgweft.ingest import IngestionPipeline, IngestionResult
 from orgweft.insights import InsightEngine
 from orgweft.models import (
@@ -18,9 +21,13 @@ from orgweft.models import (
 )
 from orgweft.ontology import OntologyManager
 from orgweft.query import QueryCompiler
+from orgweft.retrieve import lexical_score, rank_texts
 from orgweft.storage import SQLiteStore
 
-__version__ = "0.1.0"
+try:
+    __version__ = version("orgweft")
+except PackageNotFoundError:
+    __version__ = "0.1.0a3"
 
 __all__ = [
     "AccessContext",
@@ -37,9 +44,12 @@ __all__ = [
     "OntologyManager",
     "QueryCompiler",
     "QueryPlan",
+    "ScopePolicy",
     "SQLiteStore",
     "SemanticCapsule",
     "SourceDocument",
     "SourceRecord",
     "__version__",
+    "lexical_score",
+    "rank_texts",
 ]
