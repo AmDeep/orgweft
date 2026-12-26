@@ -5,6 +5,7 @@ from __future__ import annotations
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
+from orgweft import __version__
 from orgweft.context import ContextCompiler
 from orgweft.ingest import IngestionPipeline
 from orgweft.models import AccessContext
@@ -25,7 +26,7 @@ class ContextRequest(BaseModel):
 
 
 def create_app(db_path: str = ".orgweft/orgweft.sqlite3") -> FastAPI:
-    app = FastAPI(title="OrgWeft API", version="0.1.0", description="Alpha development API")
+    app = FastAPI(title="OrgWeft API", version=__version__, description="Alpha development API")
     store = SQLiteStore(db_path)
     app.state.orgweft_store = store
 
@@ -35,7 +36,7 @@ def create_app(db_path: str = ".orgweft/orgweft.sqlite3") -> FastAPI:
 
     @app.get("/health")
     def health():
-        return {"status": "ok", "service": "orgweft", "version": "0.1.0"}
+        return {"status": "ok", "service": "orgweft", "version": __version__}
 
     @app.post("/events")
     def ingest(request: IngestRequest, x_tenant_id: str = Header(default="default")):

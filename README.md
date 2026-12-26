@@ -25,6 +25,9 @@ OrgWeft is an open-source Python foundation for building organization-aware sema
 python -m pip install orgweft
 ```
 
+- [PyPI project](https://pypi.org/project/orgweft/)
+- [TestPyPI project](https://test.pypi.org/project/orgweft/)
+
 For development:
 
 ```bash
