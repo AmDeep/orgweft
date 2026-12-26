@@ -307,6 +307,24 @@ class QueryResult(OrgWeftModel):
     truncated: bool = False
 
 
+class SemanticIRFilter(OrgWeftModel):
+    variable: str
+    datatype: str | None = None
+    equals: str | float | int | bool | None = None
+
+
+class SemanticQueryIR(OrgWeftModel):
+    """Backend-independent semantic query proposal."""
+
+    intent: str = Field(min_length=1)
+    entities: list[str] = Field(default_factory=list)
+    relations: list[str] = Field(default_factory=list)
+    projections: list[str] = Field(default_factory=list)
+    filters: list[SemanticIRFilter] = Field(default_factory=list)
+    limit: int = Field(default=100, ge=1, le=1000)
+    explanation: str | None = None
+
+
 class InsightRecord(OrgWeftModel):
     insight_id: str = Field(default_factory=lambda: str(uuid4()))
     tenant_id: str
