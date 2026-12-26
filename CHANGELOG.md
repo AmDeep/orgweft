@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0a3
+
+- Add deterministic tenant and access-label scope policy helpers.
+- Add provider-independent lexical scoring and ranking helpers.
+- Add focused governance and retrieval tests.
+
 ## 0.1.0a2
 
 - Align runtime and API version metadata with package metadata.
