@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Index SQLite event and assertion search with FTS5 so older matching records remain discoverable.
+- Preserve full-corpus search behavior with a complete tenant-scan fallback when FTS5 is unavailable.
+
 ## 0.1.0a3
 
 - Add deterministic tenant and access-label scope policy helpers.
