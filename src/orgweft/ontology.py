@@ -274,7 +274,7 @@ class OntologyManager:
 
     def validate_shacl(self, shapes_graph: Graph | str | Path) -> dict[str, Any]:
         try:
-            from pyshacl import validate
+            from pyshacl import validate  # type: ignore[import-not-found]
         except ImportError as exc:
             raise RuntimeError("SHACL support requires `pip install orgweft[shacl]`") from exc
         shapes = shapes_graph if isinstance(shapes_graph, Graph) else Graph().parse(str(shapes_graph), format="turtle")

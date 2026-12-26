@@ -6,6 +6,9 @@ import sqlite3
 import threading
 from datetime import datetime
 from pathlib import Path
+from typing import TypeVar
+
+from pydantic import BaseModel
 
 from orgweft.models import (
     AccessContext, AssertionRecord, AssertionStatus, EntityRecord, EventRecord,
@@ -15,6 +18,9 @@ from orgweft.models import (
 
 class StoreError(RuntimeError):
     """Raised when a storage invariant is violated."""
+
+
+ModelT = TypeVar("ModelT", bound=BaseModel)
 
 
 class SQLiteStore:
@@ -88,7 +94,7 @@ class SQLiteStore:
         self._connection.commit()
 
     @staticmethod
-    def _dump(model) -> str:
+    def _dump(model: BaseModel) -> str:
         return model.model_dump_json()
 
     def add_source(self, source: SourceRecord) -> SourceRecord:
@@ -258,9 +264,14 @@ class SQLiteStore:
             self._connection.commit()
         return assertion
 
-    def _visible(self, payload: str, access: AccessContext, model_type):
+    def _visible(
+        self, payload: str, access: AccessContext, model_type: type[ModelT]
+    ) -> ModelT | None:
         model = model_type.model_validate_json(payload)
-        if not access.can_access(model.tenant_id, model.access_labels):
+        if not access.can_access(
+            getattr(model, "tenant_id"),
+            getattr(model, "access_labels"),
+        ):
             return None
         # Source policy may have tightened since the event/evidence was captured.
         if isinstance(model, (EventRecord, EvidenceRecord)):

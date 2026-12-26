@@ -32,7 +32,6 @@ jobs:
         run: ruff check .
       - name: Type check
         if: matrix.python-version == '3.12'
-        continue-on-error: true
         run: mypy src/orgweft
       - name: Test
         run: pytest --cov=orgweft --cov-report=term-missing --cov-report=xml --junitxml=test-results.xml
