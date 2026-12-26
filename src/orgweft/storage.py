@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import sqlite3
 import threading
 from datetime import datetime
@@ -27,6 +28,7 @@ class SQLiteStore:
         self._connection = sqlite3.connect(self.path, check_same_thread=False)
         self._connection.row_factory = sqlite3.Row
         self._lock = threading.RLock()
+        self._fts5_available = False
         with self._lock:
             self._connection.execute("PRAGMA foreign_keys = ON")
             if self.path != ":memory:":
@@ -84,8 +86,86 @@ class SQLiteStore:
         );
         CREATE INDEX IF NOT EXISTS idx_assertions_subject ON assertions(tenant_id, subject_id, predicate);
         CREATE INDEX IF NOT EXISTS idx_assertions_recorded ON assertions(tenant_id, recorded_at);
+        CREATE TABLE IF NOT EXISTS search_index_meta (
+            key TEXT PRIMARY KEY,
+            value TEXT NOT NULL
+        );
         """)
         self._connection.commit()
+        self._create_search_indexes()
+
+    def _create_search_indexes(self) -> None:
+        """Create and backfill optional FTS5 indexes for event and assertion text."""
+        try:
+            self._connection.executescript("""
+            CREATE VIRTUAL TABLE IF NOT EXISTS event_search
+            USING fts5(event_id UNINDEXED, content, tokenize='unicode61');
+            CREATE VIRTUAL TABLE IF NOT EXISTS assertion_search
+            USING fts5(assertion_id UNINDEXED, content, tokenize='unicode61');
+            """)
+            row = self._connection.execute(
+                "SELECT value FROM search_index_meta WHERE key='fts5-v1'"
+            ).fetchone()
+            if row is None or row["value"] != "1":
+                self._connection.execute("DELETE FROM event_search")
+                self._connection.execute("DELETE FROM assertion_search")
+                for event_row in self._connection.execute(
+                    "SELECT event_id, payload FROM events"
+                ).fetchall():
+                    event = EventRecord.model_validate_json(event_row["payload"])
+                    self._connection.execute(
+                        "INSERT INTO event_search(event_id, content) VALUES(?,?)",
+                        (event.event_id, event.content),
+                    )
+                for assertion_row in self._connection.execute(
+                    "SELECT assertion_id, payload FROM assertions"
+                ).fetchall():
+                    assertion = AssertionRecord.model_validate_json(assertion_row["payload"])
+                    text = self._assertion_search_text(assertion)
+                    self._connection.execute(
+                        "INSERT INTO assertion_search(assertion_id, content) VALUES(?,?)",
+                        (assertion.assertion_id, text),
+                    )
+                self._connection.execute(
+                    "INSERT INTO search_index_meta(key, value) VALUES('fts5-v1', '1') "
+                    "ON CONFLICT(key) DO UPDATE SET value=excluded.value"
+                )
+                self._connection.commit()
+            self._fts5_available = True
+        except sqlite3.OperationalError:
+            # Some SQLite builds omit FTS5. Search falls back to a complete tenant scan
+            # rather than silently losing records behind a bounded recent-row query.
+            self._connection.rollback()
+            self._fts5_available = False
+
+    @staticmethod
+    def _search_terms(query: str) -> list[str]:
+        """Tokenize a query using terms accepted by SQLite's unicode61 tokenizer."""
+        return [
+            term.casefold()
+            for term in re.findall(r"[^\W_]+", query, flags=re.UNICODE)
+            if len(term) > 1
+        ]
+
+    @staticmethod
+    def _fts_expression(terms: list[str]) -> str:
+        """Build a quoted OR expression so query text cannot add FTS operators."""
+        # _search_terms emits only Unicode letters and digits, so terms cannot
+        # inject FTS operators or quote delimiters.
+        return " OR ".join(f'"{term}"' for term in terms)
+
+    @staticmethod
+    def _assertion_search_text(assertion: AssertionRecord) -> str:
+        return " ".join(
+            value
+            for value in (
+                assertion.subject_id,
+                assertion.predicate,
+                assertion.object_value,
+                assertion.object_entity_id,
+            )
+            if value
+        )
 
     @staticmethod
     def _dump(model) -> str:
@@ -150,13 +230,22 @@ class SQLiteStore:
                 ).fetchone()
                 if row:
                     return EventRecord.model_validate_json(row["payload"]), False
-            self._connection.execute(
-                "INSERT INTO events(event_id,tenant_id,source_id,idempotency_key,recorded_at,payload) "
-                "VALUES(?,?,?,?,?,?)",
-                (event.event_id, event.tenant_id, event.source_id, event.idempotency_key,
-                 event.recorded_at.isoformat(), self._dump(event)),
-            )
-            self._connection.commit()
+            try:
+                self._connection.execute(
+                    "INSERT INTO events(event_id,tenant_id,source_id,idempotency_key,recorded_at,payload) "
+                    "VALUES(?,?,?,?,?,?)",
+                    (event.event_id, event.tenant_id, event.source_id, event.idempotency_key,
+                     event.recorded_at.isoformat(), self._dump(event)),
+                )
+                if self._fts5_available:
+                    self._connection.execute(
+                        "INSERT INTO event_search(event_id, content) VALUES(?,?)",
+                        (event.event_id, event.content),
+                    )
+                self._connection.commit()
+            except sqlite3.Error:
+                self._connection.rollback()
+                raise
         return event, True
 
     def add_entity(self, entity: EntityRecord) -> tuple[EntityRecord, bool]:
@@ -246,16 +335,25 @@ class SQLiteStore:
                 inherited_labels = set.intersection(*(set(item.access_labels) for item in evidence_records if item))
                 if not assertion.access_labels.issubset(inherited_labels):
                     raise StoreError("Assertion access labels cannot be broader than its evidence")
-            self._connection.execute(
-                "INSERT INTO assertions(assertion_id,tenant_id,subject_id,predicate,object_value,object_entity_id,"
-                "valid_from,valid_to,recorded_at,status,payload) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
-                (assertion.assertion_id, assertion.tenant_id, assertion.subject_id, assertion.predicate,
-                 assertion.object_value, assertion.object_entity_id,
-                 assertion.valid_from.isoformat() if assertion.valid_from else None,
-                 assertion.valid_to.isoformat() if assertion.valid_to else None,
-                 assertion.recorded_at.isoformat(), str(assertion.status), self._dump(assertion)),
-            )
-            self._connection.commit()
+            try:
+                self._connection.execute(
+                    "INSERT INTO assertions(assertion_id,tenant_id,subject_id,predicate,object_value,object_entity_id,"
+                    "valid_from,valid_to,recorded_at,status,payload) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                    (assertion.assertion_id, assertion.tenant_id, assertion.subject_id, assertion.predicate,
+                     assertion.object_value, assertion.object_entity_id,
+                     assertion.valid_from.isoformat() if assertion.valid_from else None,
+                     assertion.valid_to.isoformat() if assertion.valid_to else None,
+                     assertion.recorded_at.isoformat(), str(assertion.status), self._dump(assertion)),
+                )
+                if self._fts5_available:
+                    self._connection.execute(
+                        "INSERT INTO assertion_search(assertion_id, content) VALUES(?,?)",
+                        (assertion.assertion_id, self._assertion_search_text(assertion)),
+                    )
+                self._connection.commit()
+            except sqlite3.Error:
+                self._connection.rollback()
+                raise
         return assertion
 
     def _visible(self, payload: str, access: AccessContext, model_type):
@@ -290,20 +388,31 @@ class SQLiteStore:
         return [m for row in rows if (m := self._visible(row["payload"], access, EventRecord)) is not None]
 
     def search_events(self, query: str, access: AccessContext, *, limit: int = 200) -> list[EventRecord]:
-        # Broad candidate retrieval is tenant-scoped; ACL filtering occurs before return.
+        terms = self._search_terms(query)
+        if not terms or limit < 1:
+            return []
         with self._lock:
-            rows = self._connection.execute(
-                "SELECT payload FROM events WHERE tenant_id=? ORDER BY recorded_at DESC LIMIT ?",
-                (access.tenant_id, limit),
-            ).fetchall()
-        terms = [t.casefold() for t in query.split() if len(t) > 1]
+            if self._fts5_available:
+                rows = self._connection.execute(
+                    "SELECT events.payload FROM event_search "
+                    "JOIN events ON events.event_id=event_search.event_id "
+                    "WHERE event_search MATCH ? AND events.tenant_id=?",
+                    (self._fts_expression(terms), access.tenant_id),
+                ).fetchall()
+            else:
+                rows = self._connection.execute(
+                    "SELECT payload FROM events WHERE tenant_id=?",
+                    (access.tenant_id,),
+                ).fetchall()
         matches = []
         for row in rows:
             event = self._visible(row["payload"], access, EventRecord)
             if event:
                 text = event.content.casefold()
                 score = sum(text.count(term) for term in terms)
-                if score:
+                # FTS5's unicode61 tokenizer also matches diacritic-folded terms;
+                # retain those candidates even when Python's exact substring score is 0.
+                if score or self._fts5_available:
                     matches.append((score, event))
         matches.sort(key=lambda item: (-item[0], item[1].recorded_at))
         return [item[1] for item in matches[:limit]]
@@ -311,12 +420,22 @@ class SQLiteStore:
     def search_assertions(self, query: str, access: AccessContext, *, limit: int = 200,
                           valid_at: datetime | None = None, recorded_before: datetime | None = None,
                           include_non_active: bool = False) -> list[AssertionRecord]:
+        terms = self._search_terms(query)
+        if not terms or limit < 1:
+            return []
         with self._lock:
-            rows = self._connection.execute(
-                "SELECT payload FROM assertions WHERE tenant_id=? ORDER BY recorded_at DESC LIMIT ?",
-                (access.tenant_id, limit * 5),
-            ).fetchall()
-        terms = [t.casefold() for t in query.split() if len(t) > 1]
+            if self._fts5_available:
+                rows = self._connection.execute(
+                    "SELECT assertions.payload FROM assertion_search "
+                    "JOIN assertions ON assertions.assertion_id=assertion_search.assertion_id "
+                    "WHERE assertion_search MATCH ? AND assertions.tenant_id=?",
+                    (self._fts_expression(terms), access.tenant_id),
+                ).fetchall()
+            else:
+                rows = self._connection.execute(
+                    "SELECT payload FROM assertions WHERE tenant_id=?",
+                    (access.tenant_id,),
+                ).fetchall()
         matches = []
         for row in rows:
             assertion = self._assertion_visible(row["payload"], access)
@@ -331,10 +450,9 @@ class SQLiteStore:
                     continue
             if recorded_before and assertion.recorded_at > recorded_before:
                 continue
-            haystack = " ".join([assertion.subject_id, assertion.predicate,
-                                 assertion.object_value or "", assertion.object_entity_id or ""]).casefold()
+            haystack = self._assertion_search_text(assertion).casefold()
             score = sum(haystack.count(term) for term in terms)
-            if score:
+            if score or self._fts5_available:
                 matches.append((score, assertion))
         matches.sort(key=lambda item: (-item[0], item[1].recorded_at))
         return [item[1] for item in matches[:limit]]
