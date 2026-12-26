@@ -23,18 +23,18 @@ _Audit date: 2026-12-26. Point-in-time review of main, the full implementation b
 
 - There are 44 open roadmap issues (#5–#48). Issues #5–#47 are assigned to milestones M0–M5; #48/OW-044 has no milestone. All 44 currently have no labels or comments. Most issue bodies point to ORGWEFT_GITHUB_ROADMAP.md for acceptance details.
 - No blocked-by relationships are documented in issue bodies/comments. Milestones imply ordering, not formal dependencies. ROADMAP.md and ORGWEFT_GITHUB_ROADMAP.md differ in issue count/numbering; keep one canonical mapping and avoid creating duplicates.
-- Open implementation PRs are #49–#51. PR #49/#50 overlap; PR #51 is the FTS5 slice. Dependabot PRs #1–#4 are dependency updates pending refreshed checks.
+- Open implementation PRs are #49–#52. PR #49/#50 overlap; PR #51 is the FTS5 slice; PR #52 adds RDF-term-safe query joins and is stacked on #50. PR #52's GitHub CI matrix is running. Dependabot PRs #1–#4 are dependency updates pending refreshed checks.
 
 ## Source and test findings
 
 - The implementation is a compact Python package with ontology, query, storage, context, ingestion, governance, insights, protocol, retrieval, API, and CLI modules. It is an alpha/reference implementation, not a complete production knowledge platform.
 - Access semantics are inconsistent on main: AccessContext.can_access uses label intersection (OR), while ScopePolicy.allows uses subset semantics (AND). Draft PRs #49/#50 propose alternative-tag OR semantics and fail-closed empty labels. The security meaning of multiple labels is a product/threat-model decision; the proposal is not merged or accepted by this audit.
 - The API accepts tenant/access values from development headers and has no trusted authentication boundary. Some errors expose exception text. Do not treat these headers as authorization.
-- QueryCompiler uses RDFLib but does not preserve RDF term identity through variable bindings: literals are converted to strings and later reconstructed as URIRefs. Datatype/language selectors, projection, and robust plan validation remain incomplete. PR #50's Node annotations improve typing, not these runtime semantics.
+- Main's QueryCompiler uses RDFLib but does not preserve RDF term identity through variable bindings: literals are converted to strings and later reconstructed as URIRefs. Draft PR #50's Node annotations improve typing, not runtime semantics. Draft PR #52 implements Node-preserving joins, datatype/language selectors, typed result fields, and plan validation; it is stacked on #50 and has not merged.
 - SQLite stores source/event/evidence/assertion records and enforces tenant/access checks in application code. Source updates overwrite the source payload rather than retaining immutable revisions; ingestion writes source and event in separate transactions; no deletion/retention lifecycle or outbox/replay exists.
 - Draft PR #51 adds FTS5 indexes with a full-tenant fallback scan when FTS5 is unavailable. It is not merged and has no retrieval-quality or latency benchmark.
 - Ontology support is an RDFLib subset, not full OWL 2 DL. There is no configured reasoner, connector implementation, vector backend, or benchmark harness on main.
-- Tests cover basic ontology, ingestion/context, query/insight, governance/retrieval, API, and protocols. Query/ontology/API coverage is small; there are no broad SHACL/reasoner, query type-semantics, security-boundary, deletion, or benchmark suites.
+- Tests cover basic ontology, ingestion/context, query/insight, governance/retrieval, API, and protocols. Draft PR #52 adds query RDF-term/literal regression cases and enables the API health test in CI with httpx2. Query/ontology/API coverage remains small; there are no broad SHACL/reasoner, security-boundary, deletion, or benchmark suites.
 
 ## Research and documentation gaps
 
@@ -46,7 +46,7 @@ _Audit date: 2026-12-26. Point-in-time review of main, the full implementation b
 
 1. Reconcile PR #49/#50 and obtain explicit product confirmation of label meaning before any access-policy semantic change is merged.
 2. Align citation/changelog/version metadata; verify PyPI provenance with the official verifier and add post-upload index install verification to the release workflow.
-3. Keep PR #51 independent; then address QueryCompiler RDF-term identity, typed/language literals, and validation with standards-backed tests.
+3. Keep PR #51 independent; review PR #52 after its CI completes, with PR #50 as its prerequisite.
 4. Map remaining issue acceptance criteria to concrete code/tests/dependencies and implement one dependency-coherent vertical slice per PR.
 
 No PR has been merged and no release has been published as part of this audit.

@@ -20,8 +20,8 @@ not issue acceptance unless tests and issue criteria are both satisfied.
 | OW-013 | M1 | cli.py, ontology.py | partial | CLI validation exists; authoring proposals/diff incomplete |
 | OW-014 | M2 | ontology.py | partial | Semantic capsule exists; task-scoped relevance planner incomplete |
 | OW-015 | M2 | — | not started | No ontology-aware intent/entity linking |
-| OW-016 | M2 | models.py, query.py | partial | Triple-pattern model exists; RDF-term identity and typed/language literal handling still need correctness tests |
-| OW-017 | M2 | query.py | partial | RDFLib execution exists; SPARQL compiler/dry-run/correction incomplete |
+| OW-016 | M2 | models.py, query.py, tests/test_query_insights.py | partial | Draft PR #52 adds RDF-term-safe joins and regression tests; not on main |
+| OW-017 | M2 | models.py, query.py, tests/test_query_insights.py | partial | Draft PR #52 adds typed literal selectors/results; projection, dry-run, and correction remain open |
 | OW-018 | M2 | — | not started | No governed metric model or SQL compiler |
 | OW-019 | M2 | — | not started | No policy-aware semantic planning/execution |
 | OW-020 | M2 | — | not started | No prompt-injection/hallucination control subsystem |
@@ -55,11 +55,11 @@ not issue acceptance unless tests and issue criteria are both satisfied.
 | Test suite | Issues primarily covered | Current coverage gap
 |---|---|---|
 | tests/test_ontology.py | OW-005, OW-009, OW-013 | Small smoke-level suite; no broad RDF/OWL profile, round-trip, or ontology migration tests |
-| tests/test_query_insights.py | OW-016, OW-017, OW-027, OW-030 | Joins are lightly tested; no RDF term-type equality, language/datatype matching, projections, cost limits, or semantic abstention tests |
+| tests/test_query_insights.py | OW-016, OW-017, OW-027, OW-030 | Draft PR #52 adds RDF-term identity, datatype/language, and invalid-plan tests; projection, cost limits, and semantic abstention remain untested |
 | tests/test_ingest_context.py | OW-023, OW-024, OW-025, OW-033 | Basic persistence/idempotency only; no immutable source revisions, deletion lifecycle, outbox/replay, or point-in-time reconstruction |
 | tests/test_governance_retrieve.py | OW-004, OW-034, OW-039 | Current main has basic tenant/label checks; proposal lifecycle tests exist only on draft PR branches |
 | tests/test_protocols.py | OW-035, OW-036 | Protocol contracts only; no concrete connector/MCP end-to-end tests |
-| tests/test_api.py | OW-036, OW-042 | Health/API smoke coverage only; no trusted-auth, tenant-boundary, or error-disclosure tests |
+| tests/test_api.py | OW-036, OW-042 | Health smoke coverage only; PR #52 adds httpx2 to the dev extra so the test runs in CI; trusted-auth and tenant-boundary tests remain absent |
 | tests/test_storage_search.py | OW-028, OW-041 | Added in draft PR #51; tests FTS5 search correctness but no measured retrieval-quality or latency benchmark |
 | tests/test_reasoning_semantic_ir.py | OW-017, OW-040 | Present in draft PR #50; does not provide a concrete OWL reasoner |
 
