@@ -1,64 +1,52 @@
 # Repository Audit
 
-_Audit date: 2026-12-26. Facts below were rechecked against the local checkout and GitHub/Python
-package indexes. This is a point-in-time audit, not a security certification._
+_Audit date: 2026-12-26. Point-in-time review of main, the full implementation brief, source/tests/docs/workflows, GitHub issues and open PRs, CI runs, release metadata, PyPI/TestPyPI records, and PyPI's Integrity API. This is not a security certification._
 
 ## Repository and release state
 
-- Repository: [AmDeep/orgweft](https://github.com/AmDeep/orgweft), public, default branch `main`.
-- Audit checkout commit: `4c9f885e5aa63ad231962cf0dc044a93b5ef2380`.
-- The audit work is performed on a feature branch; implementation must not be pushed directly to
-  `main` under the repository's coding brief.
-- Local and repository `pyproject.toml` version: `0.1.0a3`.
-- Production PyPI JSON lists `orgweft` `0.1.0a2`; the production release was
-  [v0.1.0a2](https://github.com/AmDeep/orgweft/releases/tag/v0.1.0a2).
-- TestPyPI JSON lists `0.1.0a1`, `0.1.0a2`, and `0.1.0a3`.
-- The latest observed `main` CI and TestPyPI runs completed successfully; TestPyPI publication was
-  workflow [51920456251](https://github.com/AmDeep/orgweft/actions/runs/51920456251).
-- The production publishing run 51920061479 completed successfully after Trusted Publishing was
-  corrected. The project is live at [PyPI](https://pypi.org/project/orgweft/) and install/CLI smoke
-  tests for `0.1.0a2` were successful.
+- Repository: [AmDeep/orgweft](https://github.com/AmDeep/orgweft), public; audited main commit: 4c9f885e5aa63ad231962cf0dc044a93b5ef2380.
+- Source version in pyproject.toml and the runtime fallback is 0.1.0a3. Production PyPI and the latest GitHub release/tag are 0.1.0a2; TestPyPI has 0.1.0a3.
+- The production publishing run [51920061479](https://github.com/AmDeep/orgweft/actions/runs/51920061479) and TestPyPI run [51920456251](https://github.com/AmDeep/orgweft/actions/runs/51920456251) completed successfully. Clean install/CLI smoke tests were recorded for the published alpha artifacts.
+- Release metadata is inconsistent: CITATION.cff and a CHANGELOG.md section claim 0.1.0 dated 2026-12-26, while no 0.1.0 GitHub release or production PyPI artifact exists. The source and TestPyPI are at 0.1.0a3. Resolve this before the next public release; do not infer that 0.1.0 was published.
+- PyPI's Integrity API returns one PEP 740 publishing provenance bundle for the 0.1.0a2 wheel, and TestPyPI returns one for the 0.1.0a3 wheel. The API bundles have not been independently verified with the official verifier; provenance must not be described as cryptographically verified yet.
+- The GitHub release workflow uses OIDC trusted publishing and a pypi environment. The TestPyPI workflow publishes successfully but does not install/verify the uploaded artifact from the index after upload.
+- Do not publish or merge a release change while required quality gates and metadata are unresolved. PR #51 is still draft and its code is not on main.
 
-## Source and test baseline
+## CI and open pull requests
 
-The current implementation is mostly flat under `src/orgweft/`, including ontology, query, storage,
-models, context, ingest, insights, governance, protocols, retrieval, API, and CLI modules. The
-current suite has ontology, ingest/context, query/insights, governance/retrieval, API, and protocol
-coverage.
+- Main CI passed on commit 4c9f885e5aa63ad231962cf0dc044a93b5ef2380. The matrix tests Python 3.10–3.13; Ruff and mypy are configured on Python 3.12. Main still marks mypy continue-on-error, so typing is not a required gate.
+- Draft PR #49 is clean and its checks passed. Draft PR #50 is clean and its checks passed after removing mypy's continue-on-error setting. Draft PR #51 is a separate FTS5 storage slice; its Python test matrix and package build passed. None has reviews or comments.
+- PR #49 and #50 overlap in models.py, governance.py, storage.py, tests, and capability/security documentation. Reconcile them before treating either as ready to merge; do not duplicate their proposed changes.
+- Dependabot PRs #1–#4 have failing lint checks on a stale base commit, c15478a90bbeae2ac6af96dcf62b09980b39bd3c. The logs report F821 undefined name Any in ontology.py (three occurrences); audited main is newer and includes the typing import. These failures do not establish incompatibility of the proposed action upgrades. Update each branch against current main and rerun its own checks before judging it. Checkout/setup-python Node 20 deprecation warnings also remain in the old branch runs.
 
-The mypy CI step remains `continue-on-error: true`; it is not yet an enforced quality gate.
+## Issue and plan inventory
 
-## Access-label audit
+- There are 44 open roadmap issues (#5–#48). Issues #5–#47 are assigned to milestones M0–M5; #48/OW-044 has no milestone. All 44 currently have no labels or comments. Most issue bodies point to ORGWEFT_GITHUB_ROADMAP.md for acceptance details.
+- No blocked-by relationships are documented in issue bodies/comments. Milestones imply ordering, not formal dependencies. ROADMAP.md and ORGWEFT_GITHUB_ROADMAP.md differ in issue count/numbering; keep one canonical mapping and avoid creating duplicates.
+- Open implementation PRs are #49–#51. PR #49/#50 overlap; PR #51 is the FTS5 slice. Dependabot PRs #1–#4 are dependency updates pending refreshed checks.
 
-`AccessContext.can_access()` used tenant equality plus label intersection, while `ScopePolicy.allows()`
-used subset semantics. This audit reconciles them to documented alternative-tag (OR) semantics:
-a record is accessible if it has at least one label granted by the caller. Tenant must match and a
-resource with no labels fails closed.
+## Source and test findings
 
-This is a useful local API rule, not a substitute for trusted authentication or policy evaluation.
-The development API header boundary remains non-production.
+- The implementation is a compact Python package with ontology, query, storage, context, ingestion, governance, insights, protocol, retrieval, API, and CLI modules. It is an alpha/reference implementation, not a complete production knowledge platform.
+- Access semantics are inconsistent on main: AccessContext.can_access uses label intersection (OR), while ScopePolicy.allows uses subset semantics (AND). Draft PRs #49/#50 propose alternative-tag OR semantics and fail-closed empty labels. The security meaning of multiple labels is a product/threat-model decision; the proposal is not merged or accepted by this audit.
+- The API accepts tenant/access values from development headers and has no trusted authentication boundary. Some errors expose exception text. Do not treat these headers as authorization.
+- QueryCompiler uses RDFLib but does not preserve RDF term identity through variable bindings: literals are converted to strings and later reconstructed as URIRefs. Datatype/language selectors, projection, and robust plan validation remain incomplete. PR #50's Node annotations improve typing, not these runtime semantics.
+- SQLite stores source/event/evidence/assertion records and enforces tenant/access checks in application code. Source updates overwrite the source payload rather than retaining immutable revisions; ingestion writes source and event in separate transactions; no deletion/retention lifecycle or outbox/replay exists.
+- Draft PR #51 adds FTS5 indexes with a full-tenant fallback scan when FTS5 is unavailable. It is not merged and has no retrieval-quality or latency benchmark.
+- Ontology support is an RDFLib subset, not full OWL 2 DL. There is no configured reasoner, connector implementation, vector backend, or benchmark harness on main.
+- Tests cover basic ontology, ingestion/context, query/insight, governance/retrieval, API, and protocols. Query/ontology/API coverage is small; there are no broad SHACL/reasoner, query type-semantics, security-boundary, deletion, or benchmark suites.
 
-Relevant code:
+## Research and documentation gaps
 
-- [models.py](../../src/orgweft/models.py)
-- [governance.py](../../src/orgweft/governance.py)
-- [storage.py](../../src/orgweft/storage.py)
-- [test_governance_retrieve.py](../../tests/test_governance_retrieve.py)
+- No machine-readable research registry or benchmark harness is present in main. References are not consistently linked to verified versions, licenses, baselines, and measured results.
+- The roadmap/reference material contains conflicting TogoMCP DOI suffixes (baag042 and baag064). Verify the primary publication before using either citation in an implementation decision.
+- docs/RELEASING.md and docs/GITHUB_SETUP.md contain guidance that should be checked against the already-published alpha releases and current branch protections.
 
-## Known limitations
+## Recommended sequence
 
-- Ontology support is an RDFLib subset and not full OWL 2 DL.
-- Query compilation needs deeper binding, join, datatype, scope, cost, and result-semantic validation.
-- SQLite retrieval is a reference implementation and should not be assumed to provide full-corpus
-  indexed retrieval under all workloads.
-- Provider protocols exist, but concrete production extractors/vector/backends should not be inferred
-  from protocol presence.
-- The API accepts development headers and is not authentication or authorization.
-- No benchmarks directory is present in the audited default branch.
-- PyPI `0.1.0a2` is behind repository `0.1.0a3` and does not contain the later components.
+1. Reconcile PR #49/#50 and obtain explicit product confirmation of label meaning before any access-policy semantic change is merged.
+2. Align citation/changelog/version metadata; verify PyPI provenance with the official verifier and add post-upload index install verification to the release workflow.
+3. Keep PR #51 independent; then address QueryCompiler RDF-term identity, typed/language literals, and validation with standards-backed tests.
+4. Map remaining issue acceptance criteria to concrete code/tests/dependencies and implement one dependency-coherent vertical slice per PR.
 
-## Open repository items
-
-The roadmap issue set OW-001–OW-043 and follow-on OW-039–OW-043 should not be recreated. Open
-Dependabot pull requests #1–#4 for checkout, setup-python, upload-artifact, and download-artifact
-need individual compatibility review before merging.
+No PR has been merged and no release has been published as part of this audit.
