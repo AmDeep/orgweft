@@ -8,7 +8,7 @@ not issue acceptance unless tests and issue criteria are both satisfied.
 | OW-001 | M0 | README, ORGWEFT_GITHUB_ROADMAP.md | partial | Competitive claims require pinned reproducible benchmarks; not present |
 | OW-002 | M0 | README, ROADMAP.md | partial | Project requirements exist; formal scope manifest still needed |
 | OW-003 | M0 | docs/DECISIONS | partial | One ADR added; broader foundation ADR set remains |
-| OW-004 | M0 | SECURITY.md, docs/GOVERNANCE_SECURITY.md | partial | Threat model and governance docs need expansion and adversarial tests |
+| OW-004 | M0 | SECURITY.md, docs/GOVERNANCE_SECURITY.md, tests/test_security_policy.py | partial | Draft PR #49 adds the threat model and tests for tenant isolation, label semantics, source-policy revocation, and derived insight disclosure; production authentication, deletion, and retention remain open |
 | OW-005 | M1 | ontology.py, models.py | partial | Canonical subset exists; versioned ontology object model incomplete |
 | OW-006 | M1 | models.py, ontology.py | not started | No governed glossary service |
 | OW-007 | M1 | ontology.py | not started | No curated pattern library/composer |
@@ -38,7 +38,7 @@ not issue acceptance unless tests and issue criteria are both satisfied.
 | OW-031 | M4 | tests | not started | No unified ontology/query/retrieval/answer harness |
 | OW-032 | M4 | — | not started | No reproducible latency/cost benchmarks |
 | OW-033 | M4 | storage.py | partial | Persistence exists; outbox/replay/recovery incomplete |
-| OW-034 | M4 | models.py, storage.py, governance.py | partial | Tenant/labels exist; complete propagation/deletion/retention incomplete |
+| OW-034 | M4 | models.py, storage.py, governance.py, tests/test_security_policy.py | partial | Draft PR #49 tests current source-policy revocation through events/evidence/assertions/context/insights; caches, vector/graph projections, deletion, and retention remain incomplete |
 | OW-035 | M5 | protocols.py | partial | Protocol contracts exist; concrete connector adapters incomplete |
 | OW-036 | M5 | api.py, cli.py | partial | Python API/CLI/FastAPI exist; MCP and unified contracts incomplete |
 | OW-037 | M5 | README.md, docs | partial | Docs/examples exist; reference corpus needs scope/licensing |
@@ -57,7 +57,8 @@ not issue acceptance unless tests and issue criteria are both satisfied.
 | tests/test_ontology.py | OW-005, OW-009, OW-013 | Small smoke-level suite; no broad RDF/OWL profile, round-trip, or ontology migration tests |
 | tests/test_query_insights.py | OW-016, OW-017, OW-027, OW-030 | Draft PR #52 adds RDF-term identity, datatype/language, and invalid-plan tests; projection, cost limits, and semantic abstention remain untested |
 | tests/test_ingest_context.py | OW-023, OW-024, OW-025, OW-033 | Basic persistence/idempotency only; no immutable source revisions, deletion lifecycle, outbox/replay, or point-in-time reconstruction |
-| tests/test_governance_retrieve.py | OW-004, OW-034, OW-039 | Current main has basic tenant/label checks; proposal lifecycle tests exist only on draft PR branches |
+| tests/test_governance_retrieve.py | OW-004, OW-034, OW-039 | Current main has basic tenant/label checks; draft PR #49 adds proposal lifecycle tests and the security truth table |
+| tests/test_security_policy.py | OW-004, OW-034 | Draft PR #49 adds adversarial tenant isolation, source-policy revocation, and derived-insight access checks; not merged |
 | tests/test_protocols.py | OW-035, OW-036 | Protocol contracts only; no concrete connector/MCP end-to-end tests |
 | tests/test_api.py | OW-036, OW-042 | Health smoke coverage only; PR #52 adds httpx2 to the dev extra so the test runs in CI; trusted-auth and tenant-boundary tests remain absent |
 | tests/test_storage_search.py | OW-028, OW-041 | Added in draft PR #51; tests FTS5 search correctness but no measured retrieval-quality or latency benchmark |
