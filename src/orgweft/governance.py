@@ -17,6 +17,4 @@ class ScopePolicy:
         )
 
     def allows(self, *, tenant_id: str, access_labels: Iterable[str]) -> bool:
-        if tenant_id != self.access.tenant_id:
-            return False
-        return set(access_labels).issubset(self.access.allowed_labels)
+        return self.access.can_access(tenant_id, set(access_labels))

@@ -5,6 +5,11 @@
 - Add deterministic tenant and access-label scope policy helpers.
 - Add provider-independent lexical scoring and ranking helpers.
 - Add focused governance and retrieval tests.
+- Reconcile access-label intersection/subset semantics as documented alternative-tag
+  (OR) semantics.
+- Add repository audit and governance security documentation.
+- Add an explicit security threat model and adversarial access-policy regression tests.
+- Add OW-001–OW-043 repository issue/status map.
 
 ## 0.1.0a2
 
@@ -13,7 +18,7 @@
 
 All notable changes to this project are documented here.
 
-## [0.1.0] - 2026-12-26
+## Development history (not a released version)
 
 ### Added
 - Initial package-ready OrgWeft foundation.
