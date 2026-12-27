@@ -1,29 +1,69 @@
 # Governance and Security
 
+## Threat model
+
+### Assets
+
+- Tenant-owned source content, events, evidence spans, assertions, and their identifiers.
+- Context bundles and insight records derived from those objects.
+- Access-label policies and the tenant identity selected by the application boundary.
+- Local SQLite files and any future search indexes, graph projections, or caches.
+
+### Trust boundaries and threats
+
+The application that constructs `AccessContext` is trusted to authenticate the principal and derive
+its tenant and allowed labels. OrgWeft's SQLite checks are a second enforcement boundary, not an
+identity provider. Inputs from documents, connectors, and model-generated proposals are untrusted
+data; their text must never be treated as policy or executable instructions.
+
+The primary threats in the current reference backend are:
+
+| Threat | Current control | Residual risk |
+|---|---|---|
+| Cross-tenant reads | Tenant equality is checked on record reads and tenant-scoped SQL queries | No production authentication or shared-database penetration certification |
+| Empty or unmatched labels | Empty record labels and no matching label deny access | Labels are a simple tag set, not a complete policy language |
+| Source policy tightened after ingestion | Current source policy is rechecked for events/evidence; assertions require their linked evidence to remain accessible | Old records may become unavailable after tightening; revisioned policy history is not implemented |
+| Derived assertion leaks restricted evidence | Assertions are returned only when every linked evidence item and source is visible | General-purpose aggregate declassification rules are not implemented |
+| Insight reveals hidden support | Insight detection reads only visible assertions and evidence | Persisted insights, caches, and future derived stores need their own policy propagation |
+| Caller forges tenant or label headers | No server-side control in the development API | Anyone able to call that API can choose headers; it is unsafe to expose as production authorization |
+| Prompt/source injection | Source text is stored as content, not policy | No general prompt-injection detection or isolation subsystem exists |
+| Cross-tenant index/cache contamination | Current SQLite search queries include tenant scope and recheck record visibility | Vector, graph, shared cache, deletion, retention, audit, and legal-hold paths are not implemented |
+
+The current code does not defend against a compromised host, a local database administrator, or an
+application that intentionally constructs an over-permissive `AccessContext`. Deployments must protect
+the database file and enforce identity and policy at a trusted server boundary.
+
 ## Access-label model
 
-OrgWeft currently uses alternative-tag (OR) semantics for access labels. A caller granted one of a
-record's labels may access the record. A tenant mismatch or record with no labels fails closed.
-Classification rules that require all labels (AND), compartments, inheritance, and exceptions are
-not yet implemented and must not be represented as if they are.
+The reference model uses alternative-tag (OR) semantics: a caller may read a record when the tenant
+matches, the record has at least one label, and at least one record label intersects the caller's
+allowed labels. A tenant mismatch, empty record labels, or an empty intersection fails closed.
+`AccessContext.can_access()` and `ScopePolicy.allows()` implement the same rule.
 
-`AccessContext` and `ScopePolicy` intentionally share this semantics. Applications may compose
-additional policy rules, but must do so in a trusted policy boundary.
+For derived records, a child must not be more broadly readable than its inputs. Active assertions
+require evidence, their labels cannot exceed the labels shared by all cited evidence, and reads require
+the assertion plus every cited evidence record and its current source to remain accessible. A source
+policy change is therefore checked at read time rather than trusting only the labels captured earlier.
+
+AND classification, compartments, explicit inheritance expressions, exceptions, and declassification
+are not implemented. A set of labels must not be interpreted as requiring every label.
 
 ## API boundary
 
 The FastAPI headers used for tenant and labels are development conveniences. They are not authentication
 and must not be exposed as production authorization. Production deployments need a trusted identity
-provider, policy service, and server-side tenant derivation.
+provider, policy service, server-side tenant derivation, and authorization tests at every API boundary.
 
 ## Storage boundaries
 
 The SQLite reference backend applies tenant and label checks for supported reads, including source
-policy tightening for events/evidence. This is not a complete authorization model and does not yet
-cover every derived cache, vector index, graph projection, insight, audit, or deletion path.
+policy tightening for events, evidence, assertions, context, and current in-process insight generation.
+This is not a complete authorization model and does not yet cover persisted insights, derived caches,
+vector indexes, graph projections, audit, retention, or deletion paths.
 
-## Threat model work
+## Security verification
 
-Security implementation should prioritize tenant isolation, fail-closed policy errors, prompt/source
-injection, cross-tenant caches, derived-information disclosure, deletion propagation, audit integrity,
-and retention/legal-hold behavior.
+`tests/test_security_policy.py` exercises the label truth table, tenant-isolated search/evidence/context,
+read-time source-policy revocation, and prevention of insight aggregation from an inaccessible source.
+These tests are regression checks for the SQLite reference implementation; they are not a security
+certification or evidence that the unimplemented production controls above exist.
