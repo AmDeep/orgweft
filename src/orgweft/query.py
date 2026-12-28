@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from rdflib import Graph, Literal, URIRef
 from rdflib.namespace import OWL, RDF
+from rdflib.term import Node
 
 from orgweft.models import QueryPlan, QueryResult
 
@@ -48,11 +49,11 @@ class QueryCompiler:
             predicate = URIRef(pattern.predicate_uri)
             next_bindings: list[dict[str, str]] = []
             for binding in bindings:
-                subject = URIRef(pattern.subject_uri) if pattern.subject_uri else None
+                subject: Node | None = URIRef(pattern.subject_uri) if pattern.subject_uri else None
                 if pattern.subject_var and pattern.subject_var in binding:
                     subject = URIRef(binding[pattern.subject_var])
                 if pattern.object_uri:
-                    object_term = URIRef(pattern.object_uri)
+                    object_term: Node | None = URIRef(pattern.object_uri)
                 elif pattern.object_literal is not None:
                     object_term = Literal(pattern.object_literal)
                 elif pattern.object_var and pattern.object_var in binding:
@@ -88,23 +89,25 @@ class QueryCompiler:
         output: list[tuple[str, str, str]] = []
         for binding in bindings:
             for pattern in plan.patterns:
+                render_subject: Node | None
                 if pattern.subject_uri:
-                    subj = URIRef(pattern.subject_uri)
+                    render_subject = URIRef(pattern.subject_uri)
                 elif pattern.subject_var:
-                    subj = URIRef(binding[pattern.subject_var])
+                    render_subject = URIRef(binding[pattern.subject_var])
                 else:
-                    subj = None
+                    render_subject = None
                 pred = URIRef(pattern.predicate_uri)
+                render_object: Node | None
                 if pattern.object_uri:
-                    obj = URIRef(pattern.object_uri)
+                    render_object = URIRef(pattern.object_uri)
                 elif pattern.object_literal is not None:
-                    obj = Literal(pattern.object_literal)
+                    render_object = Literal(pattern.object_literal)
                 elif pattern.object_var:
-                    obj = URIRef(binding[pattern.object_var])
+                    render_object = URIRef(binding[pattern.object_var])
                 else:
-                    obj = None
-                for triple in self.graph.triples((subj, pred, obj)):
-                    rendered = tuple(str(part) for part in triple)
+                    render_object = None
+                for triple in self.graph.triples((render_subject, pred, render_object)):
+                    rendered = (str(triple[0]), str(triple[1]), str(triple[2]))
                     if rendered not in output:
                         output.append(rendered)
                     if len(output) > plan.limit:

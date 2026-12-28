@@ -27,6 +27,56 @@ class AssertionStatus(str, Enum):
     REJECTED = "rejected"
 
 
+class ProposalStatus(str, Enum):
+    PROPOSED = "proposed"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+    SUPERSEDED = "superseded"
+
+
+class AccessLabelMatchMode(str, Enum):
+    """How record labels are interpreted by an access policy."""
+
+    ALL_OF = "all_of"
+    ANY_OF = "any_of"
+
+
+class ExtractionProposal(OrgWeftModel):
+    """A non-authoritative extraction awaiting deterministic review."""
+
+    proposal_id: str = Field(default_factory=lambda: str(uuid4()))
+    tenant_id: str = "default"
+    source_id: str
+    source_revision: str
+    proposal_type: str = Field(min_length=1)
+    payload: dict[str, Any] = Field(default_factory=dict)
+    evidence_start: int | None = Field(default=None, ge=0)
+    evidence_end: int | None = Field(default=None, ge=0)
+    evidence_quote: str | None = None
+    extraction_method: str
+    extraction_version: str | None = None
+    model_identifier: str | None = None
+    prompt_identifier: str | None = None
+    confidence: float | None = Field(default=None, ge=0.0, le=1.0)
+    access_labels: set[str] = Field(default_factory=lambda: {"public"})
+    status: ProposalStatus = ProposalStatus.PROPOSED
+    proposed_by: str | None = None
+    reviewer_id: str | None = None
+    review_note: str | None = None
+    created_at: datetime = Field(default_factory=utc_now)
+    reviewed_at: datetime | None = None
+
+    @field_validator("evidence_end")
+    @classmethod
+    def evidence_end_after_start(cls, value: int | None, info: Any) -> int | None:
+        start = info.data.get("evidence_start")
+        if (value is None) != (start is None):
+            raise ValueError("evidence_start and evidence_end must be supplied together")
+        if value is not None and start is not None and value < start:
+            raise ValueError("evidence_end must not be earlier than evidence_start")
+        return value
+
+
 class SourceDocument(OrgWeftModel):
     """Normalized payload emitted by a connector before persistence."""
 
@@ -139,14 +189,26 @@ class AssertionRecord(OrgWeftModel):
 
 
 class AccessContext(OrgWeftModel):
-    """Caller identity supplied by a trusted application boundary."""
+    """Caller scope supplied by a trusted application boundary."""
 
     tenant_id: str
     principal_id: str | None = None
     allowed_labels: set[str] = Field(default_factory=lambda: {"public"})
 
-    def can_access(self, tenant_id: str, labels: set[str] | list[str]) -> bool:
-        return self.tenant_id == tenant_id and bool(self.allowed_labels.intersection(set(labels)))
+    def can_access(
+        self,
+        tenant_id: str,
+        labels: set[str] | list[str],
+        *,
+        match_mode: AccessLabelMatchMode = AccessLabelMatchMode.ALL_OF,
+    ) -> bool:
+        mode = AccessLabelMatchMode(match_mode)
+        record_labels = set(labels)
+        if self.tenant_id != tenant_id or not record_labels:
+            return False
+        if mode is AccessLabelMatchMode.ALL_OF:
+            return record_labels.issubset(self.allowed_labels)
+        return bool(self.allowed_labels.intersection(record_labels))
 
 
 class ContextItem(OrgWeftModel):
@@ -254,6 +316,24 @@ class QueryResult(OrgWeftModel):
     triples: list[tuple[str, str, str]] = Field(default_factory=list)
     bindings: list[dict[str, str]] = Field(default_factory=list)
     truncated: bool = False
+
+
+class SemanticIRFilter(OrgWeftModel):
+    variable: str
+    datatype: str | None = None
+    equals: str | float | int | bool | None = None
+
+
+class SemanticQueryIR(OrgWeftModel):
+    """Backend-independent semantic query proposal."""
+
+    intent: str = Field(min_length=1)
+    entities: list[str] = Field(default_factory=list)
+    relations: list[str] = Field(default_factory=list)
+    projections: list[str] = Field(default_factory=list)
+    filters: list[SemanticIRFilter] = Field(default_factory=list)
+    limit: int = Field(default=100, ge=1, le=1000)
+    explanation: str | None = None
 
 
 class InsightRecord(OrgWeftModel):

@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- Make access-label matching explicit, default to restrictive all-of checks, and preserve
+  restrictions across derived records.
+- Add principal attribution, source authorization, and serialized terminal transitions for
+  extraction-proposal review.
+- Add reasoner capability contracts and a typed backend-independent semantic IR.
+- Make mypy a blocking CI check.
+- Add repository audit, governance security notes, and the ontology capability matrix.
+- Add adversarial access-policy and proposal-review tests.
+
 ## 0.1.0a3
 
 - Add deterministic tenant and access-label scope policy helpers.
@@ -13,7 +24,7 @@
 
 All notable changes to this project are documented here.
 
-## [0.1.0] - 2026-12-26
+## Development history (not a released version)
 
 ### Added
 - Initial package-ready OrgWeft foundation.
