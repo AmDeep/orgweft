@@ -13,8 +13,12 @@ from orgweft.models import (
     EntityRecord,
     EventRecord,
     EvidenceRecord,
+    ExtractionProposal,
     InsightRecord,
+    ProposalStatus,
     QueryPlan,
+    SemanticIRFilter,
+    SemanticQueryIR,
     SemanticCapsule,
     SourceDocument,
     SourceRecord,
@@ -22,6 +26,7 @@ from orgweft.models import (
 from orgweft.ontology import OntologyManager
 from orgweft.query import QueryCompiler
 from orgweft.retrieve import lexical_score, rank_texts
+from orgweft.reasoning import OWLProfile, ReasonerCapabilities, UnsupportedReasonerAdapter
 from orgweft.storage import SQLiteStore
 
 try:
@@ -37,14 +42,21 @@ __all__ = [
     "EntityRecord",
     "EventRecord",
     "EvidenceRecord",
+    "ExtractionProposal",
     "IngestionPipeline",
     "IngestionResult",
     "InsightEngine",
     "InsightRecord",
     "OntologyManager",
+    "OWLProfile",
     "QueryCompiler",
     "QueryPlan",
+    "SemanticIRFilter",
+    "SemanticQueryIR",
+    "ProposalStatus",
     "ScopePolicy",
+    "ReasonerCapabilities",
+    "UnsupportedReasonerAdapter",
     "SQLiteStore",
     "SemanticCapsule",
     "SourceDocument",

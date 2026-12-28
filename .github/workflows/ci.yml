@@ -32,7 +32,6 @@ jobs:
         run: ruff check .
       - name: Type check
         if: matrix.python-version == '3.12'
-        continue-on-error: true
         run: mypy src/orgweft
       - name: Test
         run: pytest --cov=orgweft --cov-report=term-missing --cov-report=xml --junitxml=test-results.xml
@@ -55,7 +54,54 @@ jobs:
         run: |
           python -m venv /tmp/orgweft-wheel
           /tmp/orgweft-wheel/bin/python -m pip install dist/*.whl
-          /tmp/orgweft-wheel/bin/python -c "import orgweft; print(orgweft.__version__)"
+          /tmp/orgweft-wheel/bin/python - <<'PY'
+          import re
+          from importlib.metadata import PackageNotFoundError, distribution
+
+          import orgweft
+
+          package = distribution("orgweft")
+          if package.version != orgweft.__version__:
+              raise SystemExit(
+                  f"wheel metadata version {package.version} does not match "
+                  f"orgweft.__version__ {orgweft.__version__}"
+              )
+
+          core_requirements = set()
+          for requirement in package.requires or []:
+              parts = requirement.split(";", maxsplit=1)
+              marker = parts[1] if len(parts) == 2 else ""
+              if re.search(r"\bextra\s*==", marker):
+                  continue
+              match = re.match(r"\s*([A-Za-z0-9][A-Za-z0-9_.-]*)", parts[0])
+              if match:
+                  core_requirements.add(match.group(1).lower().replace("_", "-"))
+          if core_requirements != {"pydantic", "rdflib"}:
+              raise SystemExit(f"unexpected core requirements: {sorted(core_requirements)}")
+
+          for optional_package in (
+              "pyshacl",
+              "fastapi",
+              "uvicorn",
+              "httpx",
+              "httpx2",
+              "pytest",
+              "pytest-cov",
+              "ruff",
+              "mypy",
+              "build",
+              "twine",
+          ):
+              try:
+                  distribution(optional_package)
+              except PackageNotFoundError:
+                  continue
+              raise SystemExit(
+                  f"core wheel installation unexpectedly installed {optional_package}"
+              )
+          print(f"Verified clean wheel installation: orgweft {package.version}")
+          PY
+          /tmp/orgweft-wheel/bin/orgweft --help
       - uses: actions/upload-artifact@v4
         with:
           name: package-build
