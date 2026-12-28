@@ -4,6 +4,9 @@ This list is a starting bibliography, not an endorsement of every implementation
 
 ## Ontology engineering and lifecycle
 
+- CQ4OE (2026), competency-question-driven ontology engineering benchmark. https://arxiv.org/abs/2609.26029
+- CQ4OE project and benchmark: https://oeg-upm.github.io/cq4oe-benchmark/
+- OQuaRE ontology quality model and metrics: https://github.com/tecnomod-um/oquare
 - Li, Garijo and Poveda-Villalón (2026), *Large Language Models for Ontology Engineering: A Systematic Literature Review*. https://arxiv.org/abs/2607.11157
 - Shimizu, Hammar and Hitzler, *Modular Ontology Modeling*. https://arxiv.org/abs/2202.10119
 - NeOn methodology for ontology engineering. https://doi.org/10.1016/j.websem.2015.03.003

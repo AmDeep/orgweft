@@ -16,6 +16,9 @@
 - Add adversarial access-policy and proposal-review tests.
 - Index SQLite event and assertion search with FTS5 so older matching records remain discoverable.
 - Preserve full-corpus search behavior with a complete tenant-scan fallback when FTS5 is unavailable.
+- Add versioned competency-question suites, typed per-question RDF fixtures, structural/query evaluation, and a report that keeps answerability separate from ontology adequacy.
+- Add suite-versioned quality-gate thresholds for failed, blocked, and warning findings.
+- Add a competency-validation CLI example and document unsupported reasoning and unnormalized quality metrics.
 
 ## 0.1.0a3
 

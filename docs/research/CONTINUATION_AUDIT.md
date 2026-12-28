@@ -43,9 +43,9 @@ Dependabot PRs #1–#4 remain open with successful CI runs. No branch was delete
   performance claim has been measured.
 - PR #52 remains a separate query-semantics change after the foundation. It preserves RDF-term
   identity across joins and exposes typed literal results while retaining legacy string fields.
-- `integration/fts-on-foundation` and `integration/query-on-foundation` are replacement branches
-  prepared from the reconciled foundation. Their draft PRs are opened separately; #51 and #52
-  remain open until the owner decides how to supersede them.
+- At this snapshot, `integration/fts-on-foundation` and `integration/query-on-foundation` are
+  replacement branches prepared locally. Their draft PRs remain to be opened; #51 and #52 remain
+  open until the owner decides how to supersede them.
 - The next quality slice is deterministic competency-question evaluation, separate from storage
   retrieval and query-engine changes.
 

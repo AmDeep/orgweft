@@ -1,5 +1,12 @@
 schema_version: 1
 sources:
+  cq4oe-2026:
+    title: CQ4OE competency-question-driven ontology engineering benchmark
+    url: https://arxiv.org/abs/2609.26029
+    project_url: https://oeg-upm.github.io/cq4oe-benchmark/
+    authority: arXiv preprint and project benchmark
+    use: Design reference only; this package slice does not run the benchmark or report its scores.
+    dataset_accessed: false
   rdf11-concepts:
     title: RDF 1.1 Concepts and Abstract Syntax
     url: https://www.w3.org/TR/rdf11-concepts/

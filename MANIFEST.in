@@ -1,6 +1,6 @@
 include README.md LICENSE CHANGELOG.md CONTRIBUTING.md SECURITY.md ROADMAP.md ORGWEFT_GITHUB_ROADMAP.md CITATION.cff
 recursive-include docs *.md *.yaml
-recursive-include examples *.py
+recursive-include examples *.py *.json *.ttl
 recursive-include tests *.py
 recursive-include .github *.yml
 include docs/RELEASING.md
