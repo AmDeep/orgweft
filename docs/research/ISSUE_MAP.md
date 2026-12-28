@@ -12,9 +12,9 @@ not issue acceptance unless tests and issue criteria are both satisfied.
 | OW-005 | M1 | ontology.py, models.py | partial | Canonical subset exists; versioned ontology object model incomplete |
 | OW-006 | M1 | models.py, ontology.py | not started | No governed glossary service |
 | OW-007 | M1 | ontology.py | not started | No curated pattern library/composer |
-| OW-008 | M1 | tests | not started | No executable competency-question suite |
-| OW-009 | M1 | ontology.py | partial | Basic checks exist; no comprehensive quality gate |
-| OW-010 | M1 | ontology.py | not started | No explicit profile/reasoner adapter matrix |
+| OW-008 | M1 | competency.py, cli.py, examples/competency, tests/test_competency.py | partial | Candidate branch adds versioned suites and thresholds, typed schema/data fixtures, structure/query checks, traces, and a CI-friendly report; no benchmark dataset or concrete reasoner is included |
+| OW-009 | M1 | competency.py, tests/test_competency.py, docs/COMPETENCY_QUESTIONS.md | partial | Candidate branch reports raw structural/query metrics and configurable thresholds; comprehensive import, restriction, logical, profile, and normalized-quality checks remain open |
+| OW-010 | M1 | reasoning.py, competency.py, tests/test_competency.py | partial | Explicit unsupported-profile result is tested; no concrete reasoner adapter is included |
 | OW-011 | M1 | ontology.py | not started | No alignment/mapping review workflow |
 | OW-012 | M1 | — | not started | No ontology diff/migration/rollback |
 | OW-013 | M1 | cli.py, ontology.py | partial | CLI validation exists; authoring proposals/diff incomplete |
@@ -55,6 +55,7 @@ not issue acceptance unless tests and issue criteria are both satisfied.
 | Test suite | Issues primarily covered | Current coverage gap
 |---|---|---|
 | tests/test_ontology.py | OW-005, OW-009, OW-013 | Small smoke-level suite; no broad RDF/OWL profile, round-trip, or ontology migration tests |
+| tests/test_competency.py | OW-008, OW-009, OW-010 | Candidate branch tests structural failures, query validation, answerability separation, unsupported reasoning, and report output; no benchmark evaluation |
 | tests/test_query_insights.py | OW-016, OW-017, OW-027, OW-030 | Draft PR #52 adds RDF-term identity, datatype/language, and invalid-plan tests; projection, cost limits, and semantic abstention remain untested |
 | tests/test_ingest_context.py | OW-023, OW-024, OW-025, OW-033 | Basic persistence/idempotency only; no immutable source revisions, deletion lifecycle, outbox/replay, or point-in-time reconstruction |
 | tests/test_governance_retrieve.py | OW-004, OW-034, OW-039 | Integration candidate tests both label modes, source-bound proposal review, principal attribution, and concurrent single-transition behavior |

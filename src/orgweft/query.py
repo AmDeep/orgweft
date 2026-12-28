@@ -16,17 +16,19 @@ class QueryPlanError(ValueError):
 class QueryCompiler:
     """Validate typed conjunctive graph patterns and execute without raw query strings.
 
-    Every pattern must name an ontology-declared predicate. Variables can connect
-    patterns into multi-hop joins. Arbitrary SPARQL text is never accepted.
+    Every pattern must name a predicate declared in ``schema_graph``. Variables can
+    connect patterns into multi-hop joins. Matching runs only against ``graph``;
+    arbitrary SPARQL text is never accepted.
     """
 
-    def __init__(self, graph: Graph) -> None:
+    def __init__(self, graph: Graph, *, schema_graph: Graph | None = None) -> None:
         self.graph = graph
+        self.schema_graph = schema_graph if schema_graph is not None else graph
 
     def validate(self, plan: QueryPlan) -> list[str]:
         errors: list[str] = []
-        object_properties = set(self.graph.subjects(RDF.type, OWL.ObjectProperty))
-        datatype_properties = set(self.graph.subjects(RDF.type, OWL.DatatypeProperty))
+        object_properties = set(self.schema_graph.subjects(RDF.type, OWL.ObjectProperty))
+        datatype_properties = set(self.schema_graph.subjects(RDF.type, OWL.DatatypeProperty))
         known_properties = object_properties | datatype_properties
         for index, pattern in enumerate(plan.patterns):
             predicate = URIRef(pattern.predicate_uri)
@@ -118,8 +120,8 @@ class QueryCompiler:
         if errors:
             raise QueryPlanError("Invalid query plan: " + "; ".join(errors))
 
-        object_properties = set(self.graph.subjects(RDF.type, OWL.ObjectProperty))
-        datatype_properties = set(self.graph.subjects(RDF.type, OWL.DatatypeProperty))
+        object_properties = set(self.schema_graph.subjects(RDF.type, OWL.ObjectProperty))
+        datatype_properties = set(self.schema_graph.subjects(RDF.type, OWL.DatatypeProperty))
         bindings: list[dict[str, Node]] = [{}]
         was_truncated = False
         for pattern in plan.patterns:

@@ -43,9 +43,9 @@ Dependabot PRs #1–#4 remain open with successful CI runs. No branch was delete
   performance claim has been measured.
 - PR #52 remains a separate query-semantics change after the foundation. It preserves RDF-term
   identity across joins and exposes typed literal results while retaining legacy string fields.
-- `integration/fts-on-foundation` and `integration/query-on-foundation` are replacement branches
-  prepared from the reconciled foundation. Their draft PRs are opened separately; #51 and #52
-  remain open until the owner decides how to supersede them.
+- At this snapshot, `integration/fts-on-foundation` and `integration/query-on-foundation` are
+  replacement branches prepared locally. Their draft PRs remain to be opened; #51 and #52 remain
+  open until the owner decides how to supersede them.
 - The next quality slice is deterministic competency-question evaluation, separate from storage
   retrieval and query-engine changes.
 
@@ -99,3 +99,38 @@ matrix as the cross-version evidence.
    after the foundation checks remain green.
 6. Update existing roadmap issues with exact PR evidence and acceptance status; do not create
    duplicates or close issues before their criteria are met.
+
+## Follow-up snapshot — 2026-12-27 23:50 America/Toronto
+
+No PR has been merged, no issue has been closed, and no release has been published.
+
+| PR | Base | Head | Latest observed state |
+|---|---|---|---|
+| #53 — reconciled foundation | `main` | `integration/foundation-reconciled` at `17a5f8d` | Draft, clean; build and Python 3.10–3.13 checks passed |
+| #54 — FTS5 search | `integration/foundation-reconciled` | `integration/fts-on-foundation` at `5c35a01` | Draft, clean; build and Python 3.10–3.13 checks passed |
+| #55 — typed query semantics | `integration/foundation-reconciled` | `integration/query-on-foundation` at `5d1aac2` | Draft, clean; no check-runs were returned for the inspected head |
+| #56 — TestPyPI verification | `main` | `release/testpypi-index-verification` at `2bdcac4` | Draft, clean; build and Python 3.10–3.13 checks passed |
+| #57 — executable competency checks | `integration/query-on-foundation` | `feature/executable-competency-questions` at `e771e6d` | Draft; Python 3.10, 3.12, and 3.13 checks in progress; Python 3.11 queued |
+
+PR #57 implements the first scoped portion of existing issues #12 (OW-008) and #13 (OW-009).
+It adds versioned suite models and quality-gate thresholds; typed per-question RDF fixtures;
+explicit class, property, hierarchy, characteristic, direction, query-shape, and answer-count
+checks; and a JSON CLI report that separates ontology structure from instance answerability.
+No new issue was opened because the roadmap already has matching issues. The issue map records
+the candidate implementation and remaining work. No benchmark dataset or external reasoner was
+used; reasoning and full OWL profile checks remain explicitly unsupported.
+
+Local Python 3.12 verification for the PR #57 head passed: 59 tests, Ruff, mypy, source/wheel
+build, Twine, clean wheel import, and CLI-help smoke. The example suite also passes through the
+CLI. The candidate does not claim comprehensive ontology quality, OWL profile conformance, or
+benchmark results.
+
+## Next targets
+
+1. Review PR #57's Python 3.10–3.13 checks and keep the draft stacked on the typed-query branch.
+2. Complete the remaining acceptance criteria for #12 and #13, including broader ontology
+   representation, imports, restrictions, and quality findings.
+3. Continue OW-005 (#9) canonical RDF/OWL modeling and round-trip coverage before expanding
+   structural quality checks.
+4. Evaluate a real optional reasoner and its profile support for OW-010 (#14); keep unsupported
+   profiles blocked until a tested adapter exists.

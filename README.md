@@ -20,6 +20,7 @@ OrgWeft is an open-source Python foundation for building organization-aware sema
 - **Interfaces:** Python API, command-line interface and optional FastAPI endpoints.
 - **Governance helpers:** deterministic tenant and access-label scope policy checks.
 - **Lexical retrieval helpers:** provider-independent query-to-text scoring and ranking.
+- **Executable competency questions:** deterministic checks for declared ontology structure, typed RDF fixtures, and query behavior, with answerability reported separately.
 
 ## Install
 
@@ -140,6 +141,13 @@ orgweft context "What changed in Project Atlas?" --db .orgweft/orgweft.sqlite3 -
 
 # Validate an RDF ontology file
 orgweft ontology-validate ./ontology.ttl --format turtle
+
+# Evaluate a versioned competency-question suite and write a JSON report
+orgweft competency validate \
+  examples/competency/ontology.ttl \
+  --suite examples/competency/suite.json \
+  --instances examples/competency/instances.ttl \
+  --report build/competency-quality.json
 ```
 
 ## Optional capabilities
@@ -173,13 +181,14 @@ or a production policy engine.
 
 - SQLite is a local reference backend, not a high-concurrency distributed event store.
 - The ontology API authors common RDF/OWL constructs but does not implement the full OWL 2 DL specification or a complete reasoner.
+- Competency evaluation currently checks explicit class/property declarations, direct domain/range statements, subclass paths, and typed query results; it does not measure comprehensive ontology quality or infer unsupported axioms.
 - SHACL validation requires the optional `pyshacl` extra.
 - Built-in context search is lexical, not a vector or learned ranker.
 - The insight engine detects simple repetition and contradictions; it does not establish causal relationships.
 - No production-ready Slack, Teams, SharePoint, CRM, ERP or email connectors are included yet.
 - API header-based tenant and labels are a development convenience, not an authentication boundary.
 
-See [ARCHITECTURE.md](docs/ARCHITECTURE.md), [GITHUB_SETUP.md](docs/GITHUB_SETUP.md), [RELEASING.md](docs/RELEASING.md), [SECURITY.md](SECURITY.md), [ROADMAP.md](ROADMAP.md), the [detailed engineering design memo](ORGWEFT_GITHUB_ROADMAP.md), and the [research references](docs/research/REFERENCES.md).
+See [ARCHITECTURE.md](docs/ARCHITECTURE.md), [COMPETENCY_QUESTIONS.md](docs/COMPETENCY_QUESTIONS.md), [GITHUB_SETUP.md](docs/GITHUB_SETUP.md), [RELEASING.md](docs/RELEASING.md), [SECURITY.md](SECURITY.md), [ROADMAP.md](ROADMAP.md), the [detailed engineering design memo](ORGWEFT_GITHUB_ROADMAP.md), and the [research references](docs/research/REFERENCES.md).
 
 The current standards support boundary is documented in
 [ONTOLOGY_CAPABILITY_MATRIX.md](docs/ONTOLOGY_CAPABILITY_MATRIX.md). It is intentionally more

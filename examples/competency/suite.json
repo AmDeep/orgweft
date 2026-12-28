@@ -1,0 +1,52 @@
+{
+  "suite_id": "orgweft-demo",
+  "version": "1.0.0",
+  "quality_gate": {
+    "max_failed_questions": 0,
+    "max_blocked_questions": 0
+  },
+  "questions": [
+    {
+      "cq_id": "CQ-001",
+      "wording": "Which person owns each project?",
+      "intent": "Identify project owners.",
+      "domain": "project-management",
+      "priority": 1,
+      "status": "active",
+      "version": 1,
+      "source_refs": ["REQ-001"],
+      "requirements": {
+        "required_classes": [
+          "https://example.org/orgweft-demo/Person",
+          "https://example.org/orgweft-demo/Project"
+        ],
+        "required_properties": [
+          {
+            "property_uri": "https://example.org/orgweft-demo/ownsProject",
+            "kind": "object_property",
+            "domain_uri": "https://example.org/orgweft-demo/Person",
+            "range_uri": "https://example.org/orgweft-demo/Project"
+          }
+        ]
+      },
+      "query": {
+        "plan": {
+          "question": "Who owns a project?",
+          "patterns": [
+            {
+              "subject_var": "owner",
+              "predicate_uri": "https://example.org/orgweft-demo/ownsProject",
+              "object_var": "project"
+            }
+          ]
+        },
+        "required_variables": ["owner", "project"],
+        "expected_term_types": {
+          "owner": "iri",
+          "project": "iri"
+        },
+        "min_bindings": 1
+      }
+    }
+  ]
+}
