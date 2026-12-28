@@ -4,17 +4,23 @@ from __future__ import annotations
 
 import sqlite3
 import threading
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
+from typing import TypeVar
+
+from pydantic import BaseModel
 
 from orgweft.models import (
     AccessContext, AssertionRecord, AssertionStatus, EntityRecord, EventRecord,
-    EvidenceRecord, SourceRecord,
+    EvidenceRecord, ExtractionProposal, ProposalStatus, SourceRecord,
 )
 
 
 class StoreError(RuntimeError):
     """Raised when a storage invariant is violated."""
+
+
+ModelT = TypeVar("ModelT", bound=BaseModel)
 
 
 class SQLiteStore:
@@ -84,11 +90,21 @@ class SQLiteStore:
         );
         CREATE INDEX IF NOT EXISTS idx_assertions_subject ON assertions(tenant_id, subject_id, predicate);
         CREATE INDEX IF NOT EXISTS idx_assertions_recorded ON assertions(tenant_id, recorded_at);
+        CREATE TABLE IF NOT EXISTS extraction_proposals (
+            proposal_id TEXT PRIMARY KEY,
+            tenant_id TEXT NOT NULL,
+            source_id TEXT NOT NULL,
+            source_revision TEXT NOT NULL,
+            status TEXT NOT NULL,
+            payload TEXT NOT NULL,
+            FOREIGN KEY(source_id) REFERENCES sources(source_id)
+        );
+        CREATE INDEX IF NOT EXISTS idx_proposals_tenant ON extraction_proposals(tenant_id, status);
         """)
         self._connection.commit()
 
     @staticmethod
-    def _dump(model) -> str:
+    def _dump(model: BaseModel) -> str:
         return model.model_dump_json()
 
     def add_source(self, source: SourceRecord) -> SourceRecord:
@@ -258,9 +274,14 @@ class SQLiteStore:
             self._connection.commit()
         return assertion
 
-    def _visible(self, payload: str, access: AccessContext, model_type):
+    def _visible(
+        self, payload: str, access: AccessContext, model_type: type[ModelT]
+    ) -> ModelT | None:
         model = model_type.model_validate_json(payload)
-        if not access.can_access(model.tenant_id, model.access_labels):
+        if not access.can_access(
+            getattr(model, "tenant_id"),
+            getattr(model, "access_labels"),
+        ):
             return None
         # Source policy may have tightened since the event/evidence was captured.
         if isinstance(model, (EventRecord, EvidenceRecord)):
@@ -280,6 +301,66 @@ class SQLiteStore:
             if any(item is None for item in accessible):
                 return None
         return assertion
+
+    def add_extraction_proposal(self, proposal: ExtractionProposal) -> ExtractionProposal:
+        """Store a non-authoritative proposal; it never creates an active assertion."""
+        with self._lock:
+            source = self.get_source(proposal.source_id, tenant_id=proposal.tenant_id)
+            if source is None:
+                raise StoreError("Proposal source does not exist")
+            if proposal.source_revision != source.checksum:
+                raise StoreError("Proposal source revision does not match the captured source")
+            self._connection.execute(
+                "INSERT INTO extraction_proposals "
+                "(proposal_id, tenant_id, source_id, source_revision, status, payload) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                (
+                    proposal.proposal_id,
+                    proposal.tenant_id,
+                    proposal.source_id,
+                    proposal.source_revision,
+                    proposal.status.value if isinstance(proposal.status, ProposalStatus) else proposal.status,
+                    self._dump(proposal),
+                ),
+            )
+            self._connection.commit()
+        return proposal
+
+    def review_extraction_proposal(
+        self,
+        proposal_id: str,
+        *,
+        access: AccessContext,
+        status: ProposalStatus,
+        reviewer_id: str,
+        review_note: str | None = None,
+    ) -> ExtractionProposal | None:
+        if status == ProposalStatus.PROPOSED:
+            raise StoreError("Review status must approve, reject, or supersede a proposal")
+        with self._lock:
+            row = self._connection.execute(
+                "SELECT payload FROM extraction_proposals "
+                "WHERE proposal_id=? AND tenant_id=?",
+                (proposal_id, access.tenant_id),
+            ).fetchone()
+            if row is None:
+                return None
+            proposal = ExtractionProposal.model_validate_json(row["payload"])
+            if not access.can_access(proposal.tenant_id, proposal.access_labels):
+                return None
+            if proposal.status != ProposalStatus.PROPOSED:
+                raise StoreError("Only proposed extraction proposals can be reviewed")
+            proposal.status = status
+            proposal.reviewer_id = reviewer_id
+            proposal.review_note = review_note
+            proposal.reviewed_at = datetime.now(timezone.utc)
+            self._connection.execute(
+                "UPDATE extraction_proposals SET status=?, payload=? "
+                "WHERE proposal_id=? AND tenant_id=?",
+                (status.value, self._dump(proposal), proposal_id, access.tenant_id),
+            )
+            self._connection.commit()
+        return proposal
 
     def list_events(self, access: AccessContext, *, limit: int = 500) -> list[EventRecord]:
         with self._lock:
