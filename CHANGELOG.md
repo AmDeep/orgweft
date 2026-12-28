@@ -2,6 +2,8 @@
 
 ## 0.1.0a3
 
+- Add explicit unsupported reasoner/profiles contract and typed backend-independent semantic IR.
+
 - Add deterministic tenant and access-label scope policy helpers.
 - Add provider-independent lexical scoring and ranking helpers.
 - Add focused governance and retrieval tests.
