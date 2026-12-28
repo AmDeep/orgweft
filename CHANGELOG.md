@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Preserve RDF term identity across query joins and add datatype/language literal selectors.
+- Return typed triples and bindings while retaining the existing string result fields.
+- Install the HTTP test client in the development extra so API smoke tests run in CI.
+
 - Make access-label matching explicit, default to restrictive all-of checks, and preserve
   restrictions across derived records.
 - Add principal attribution, source authorization, and serialized terminal transitions for
@@ -10,6 +14,8 @@
 - Make mypy a blocking CI check.
 - Add repository audit, governance security notes, and the ontology capability matrix.
 - Add adversarial access-policy and proposal-review tests.
+- Index SQLite event and assertion search with FTS5 so older matching records remain discoverable.
+- Preserve full-corpus search behavior with a complete tenant-scan fallback when FTS5 is unavailable.
 
 ## 0.1.0a3
 
