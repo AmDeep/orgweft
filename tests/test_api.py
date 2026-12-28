@@ -1,7 +1,11 @@
+from importlib.util import find_spec
+
+
 def test_api_factory_health(tmp_path):
     pytest = __import__("pytest")
     pytest.importorskip("fastapi")
-    pytest.importorskip("httpx")
+    if find_spec("httpx2") is None:
+        pytest.importorskip("httpx")
     from fastapi.testclient import TestClient
     from orgweft.api import create_app
 
