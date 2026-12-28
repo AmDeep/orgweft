@@ -27,4 +27,7 @@
 5. Create and push a matching tag, for example `v0.1.0`.
 6. Confirm that the publishing workflow completed and that the PyPI release can be installed in a clean environment.
 
+The TestPyPI workflow also installs the exact uploaded version from TestPyPI, without resolving
+the package itself from production PyPI, and checks its import version in an isolated environment.
+
 The publishing workflow uses OIDC Trusted Publishing. PyPI's configured publisher must match the repository, workflow file and environment exactly.

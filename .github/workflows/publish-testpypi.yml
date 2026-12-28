@@ -9,11 +9,18 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      package_version: ${{ steps.read_version.outputs.package_version }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Read package version
+        id: read_version
+        run: |
+          PACKAGE_VERSION=$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
+          echo "package_version=$PACKAGE_VERSION" >> "$GITHUB_OUTPUT"
       - run: python -m pip install --upgrade build twine
       - run: |
           python -m build
@@ -39,3 +46,42 @@ jobs:
       - uses: pypa/gh-action-pypi-publish@release/v1
         with:
           repository-url: https://test.pypi.org/legacy/
+
+  verify:
+    needs: [build, publish]
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: testpypi-distributions
+          path: dist/
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify installation from TestPyPI
+        working-directory: /tmp
+        env:
+          PACKAGE_VERSION: ${{ needs.build.outputs.package_version }}
+        run: |
+          set -euo pipefail
+          python -m venv /tmp/orgweft-testpypi
+          /tmp/orgweft-testpypi/bin/python -m pip install --upgrade pip
+          /tmp/orgweft-testpypi/bin/python -m pip install \
+            --index-url https://pypi.org/simple \
+            "pydantic>=2.7,<3" "rdflib>=7.0,<8"
+          for attempt in {1..6}; do
+            if /tmp/orgweft-testpypi/bin/python -m pip install \
+              --index-url https://test.pypi.org/simple/ \
+              --no-deps "orgweft==${PACKAGE_VERSION}"; then
+              break
+            fi
+            if [ "$attempt" -eq 6 ]; then
+              echo "TestPyPI did not serve orgweft ${PACKAGE_VERSION} after six attempts." >&2
+              exit 1
+            fi
+            sleep 10
+          done
+          /tmp/orgweft-testpypi/bin/python -c \
+            'import os, orgweft; expected = os.environ["PACKAGE_VERSION"]; assert orgweft.__version__ == expected; print(orgweft.__version__)'
+          /tmp/orgweft-testpypi/bin/orgweft --help
