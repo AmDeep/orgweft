@@ -7,6 +7,7 @@ from orgweft.governance import ScopePolicy
 from orgweft.ingest import IngestionPipeline, IngestionResult
 from orgweft.insights import InsightEngine
 from orgweft.models import (
+    AccessLabelMatchMode,
     AccessContext,
     AssertionRecord,
     ContextBundle,
@@ -35,6 +36,7 @@ except PackageNotFoundError:
     __version__ = "0.1.0a3"
 
 __all__ = [
+    "AccessLabelMatchMode",
     "AccessContext",
     "AssertionRecord",
     "ContextBundle",

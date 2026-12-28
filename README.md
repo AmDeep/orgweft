@@ -164,6 +164,11 @@ The API exposes `/health`, `/events`, `/context` and `/stats`. Tenant and access
 5. **Security before prompting:** tenant and access-label checks happen before context is returned. Production deployments still need a real identity provider and policy engine.
 6. **Claims are typed:** repeated assertions and conflicts are signals requiring review, not proof of causality.
 
+Access-label matching is explicit: the SQLite reference store defaults to `ALL_OF` (every record
+label is required), while `ANY_OF` is available only for applications whose labels represent
+alternative audiences. Records without labels are denied in both modes. This is not authentication
+or a production policy engine.
+
 ## Current limitations
 
 - SQLite is a local reference backend, not a high-concurrency distributed event store.
@@ -175,6 +180,10 @@ The API exposes `/health`, `/events`, `/context` and `/stats`. Tenant and access
 - API header-based tenant and labels are a development convenience, not an authentication boundary.
 
 See [ARCHITECTURE.md](docs/ARCHITECTURE.md), [GITHUB_SETUP.md](docs/GITHUB_SETUP.md), [RELEASING.md](docs/RELEASING.md), [SECURITY.md](SECURITY.md), [ROADMAP.md](ROADMAP.md), the [detailed engineering design memo](ORGWEFT_GITHUB_ROADMAP.md), and the [research references](docs/research/REFERENCES.md).
+
+The current standards support boundary is documented in
+[ONTOLOGY_CAPABILITY_MATRIX.md](docs/ONTOLOGY_CAPABILITY_MATRIX.md). It is intentionally more
+conservative than the full standards roadmap.
 
 ## Development
 

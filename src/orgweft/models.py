@@ -34,6 +34,13 @@ class ProposalStatus(str, Enum):
     SUPERSEDED = "superseded"
 
 
+class AccessLabelMatchMode(str, Enum):
+    """How record labels are interpreted by an access policy."""
+
+    ALL_OF = "all_of"
+    ANY_OF = "any_of"
+
+
 class ExtractionProposal(OrgWeftModel):
     """A non-authoritative extraction awaiting deterministic review."""
 
@@ -53,6 +60,7 @@ class ExtractionProposal(OrgWeftModel):
     confidence: float | None = Field(default=None, ge=0.0, le=1.0)
     access_labels: set[str] = Field(default_factory=lambda: {"public"})
     status: ProposalStatus = ProposalStatus.PROPOSED
+    proposed_by: str | None = None
     reviewer_id: str | None = None
     review_note: str | None = None
     created_at: datetime = Field(default_factory=utc_now)
@@ -181,23 +189,26 @@ class AssertionRecord(OrgWeftModel):
 
 
 class AccessContext(OrgWeftModel):
-    """Caller scope supplied by a trusted application boundary.
-
-    Labels use alternative-tag (OR) semantics. A tenant match and at least one
-    matching record label are required; records with no labels fail closed.
-    """
+    """Caller scope supplied by a trusted application boundary."""
 
     tenant_id: str
     principal_id: str | None = None
     allowed_labels: set[str] = Field(default_factory=lambda: {"public"})
 
-    def can_access(self, tenant_id: str, labels: set[str] | list[str]) -> bool:
+    def can_access(
+        self,
+        tenant_id: str,
+        labels: set[str] | list[str],
+        *,
+        match_mode: AccessLabelMatchMode = AccessLabelMatchMode.ALL_OF,
+    ) -> bool:
+        mode = AccessLabelMatchMode(match_mode)
         record_labels = set(labels)
-        return (
-            self.tenant_id == tenant_id
-            and bool(record_labels)
-            and bool(self.allowed_labels.intersection(record_labels))
-        )
+        if self.tenant_id != tenant_id or not record_labels:
+            return False
+        if mode is AccessLabelMatchMode.ALL_OF:
+            return record_labels.issubset(self.allowed_labels)
+        return bool(self.allowed_labels.intersection(record_labels))
 
 
 class ContextItem(OrgWeftModel):
