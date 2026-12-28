@@ -10,6 +10,8 @@
 - Make mypy a blocking CI check.
 - Add repository audit, governance security notes, and the ontology capability matrix.
 - Add adversarial access-policy and proposal-review tests.
+- Index SQLite event and assertion search with FTS5 so older matching records remain discoverable.
+- Preserve full-corpus search behavior with a complete tenant-scan fallback when FTS5 is unavailable.
 
 ## 0.1.0a3
 

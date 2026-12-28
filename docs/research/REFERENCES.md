@@ -24,6 +24,13 @@ This list is a starting bibliography, not an endorsement of every implementation
 - Graphiti. https://github.com/getzep/graphiti
 - GraphRAG-Bench (2025). https://arxiv.org/abs/2506.08867
 
+## Local indexed retrieval
+
+- SQLite FTS5 extension documentation. https://www.sqlite.org/fts5.html
+  - Used for indexed candidate selection in the local SQLite store. This is an implementation
+    dependency, not evidence of OrgWeft's retrieval quality; relevance behavior is covered by
+    repository tests and remains lexical.
+
 ## Competitor study baseline
 
 - Semantica repository: https://github.com/semantica-agi/semantica
