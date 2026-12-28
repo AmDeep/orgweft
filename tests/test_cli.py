@@ -17,9 +17,6 @@ def test_ontology_validate_cli_reports_valid_rdf_and_triple_count(tmp_path, caps
     assert json.loads(capsys.readouterr().out) == {"valid_rdf": True, "triple_count": 1}
 
 
-import pytest
-
-
 def test_cli_help_lists_commands_without_initializing_database(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
 
