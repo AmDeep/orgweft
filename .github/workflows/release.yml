@@ -1,0 +1,163 @@
+name: OrgWeft package release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: orgweft-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify-tag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout complete history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verify release tag and main ancestry
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_SHA: ${{ github.sha }}
+        run: |
+          python - <<'PY'
+          import os
+          import re
+          import subprocess
+          import tomllib
+          from pathlib import Path
+
+          tag = os.environ["RELEASE_TAG"]
+          if not re.fullmatch(r"v\d+\.\d+\.\d+(?:a\d+|b\d+|rc\d+|\.post\d+)?", tag):
+              raise SystemExit("Release tag must use a normalized package version.")
+          project = tomllib.loads(Path("pyproject.toml").read_text())
+          version = project.get("project", {}).get("version")
+          if not isinstance(version, str) or tag != f"v{version}":
+              raise SystemExit("Release tag does not match the package version.")
+          subprocess.run(
+              ["git", "fetch", "origin", "main", "--no-tags"],
+              check=True,
+              timeout=60,
+          )
+          subprocess.run(
+              ["git", "merge-base", "--is-ancestor", os.environ["RELEASE_SHA"], "origin/main"],
+              check=True,
+              timeout=30,
+          )
+          print("Tag points to the versioned package source on main.")
+          PY
+
+  test:
+    needs: verify-tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout release source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install package and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,shacl,api]"
+
+      - name: Ruff
+        run: ruff check .
+
+      - name: Blocking mypy
+        if: matrix.python-version == '3.12'
+        run: mypy src/orgweft
+
+      - name: Test
+        run: pytest --cov=orgweft --cov-report=term-missing --cov-report=xml
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout release source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install build tools
+        run: |
+          python -m pip install --upgrade pip "setuptools>=84.1.0"
+          python -m pip install build twine
+
+      - name: Build wheel and source distribution
+        run: python -m build
+
+      - name: Validate distributions
+        run: python -m twine check dist/*
+
+      - name: Install wheel in a clean environment
+        run: |
+          python -m venv /tmp/orgweft-wheel-check
+          /tmp/orgweft-wheel-check/bin/python -m pip install dist/*.whl \
+            "fastapi>=0.110,<1" "uvicorn[standard]>=0.27,<1"
+          /tmp/orgweft-wheel-check/bin/orgweft --help
+          /tmp/orgweft-wheel-check/bin/python -c "import orgweft; print(orgweft.__version__)"
+
+      - name: Upload verified distributions
+        uses: actions/upload-artifact@v4
+        with:
+          name: orgweft-dist
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    if: ${{ vars.ORGWEFT_RELEASE_ENABLED == 'true' }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Download verified distributions
+        uses: actions/download-artifact@v4
+        with:
+          name: orgweft-dist
+          path: dist
+
+      - name: Publish with the configured trusted publisher
+        uses: pypa/gh-action-pypi-publish@release/v1
