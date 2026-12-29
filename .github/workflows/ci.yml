@@ -32,7 +32,6 @@ jobs:
         run: ruff check .
       - name: Type check
         if: matrix.python-version == '3.12'
-        continue-on-error: true
         run: mypy src/orgweft
       - name: Test
         run: pytest --cov=orgweft --cov-report=term-missing --cov-report=xml --junitxml=test-results.xml
@@ -60,3 +59,24 @@ jobs:
         with:
           name: package-build
           path: dist/
+
+  security:
+    name: security
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install package and audit tool
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,shacl,api]" pip-audit
+      - name: Audit installed dependencies
+        run: |
+          python -m pip install --upgrade "setuptools>=84.1.0"
+          python -m pip freeze --exclude-editable > dependency-audit.txt
+          pip-audit --strict --requirement dependency-audit.txt
